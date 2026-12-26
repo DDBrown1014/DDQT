@@ -1,0 +1,52 @@
+# 每個交易日早上（台灣時間）跑一次紙上交易，把決定和帳本存回這個專案。只用假的錢記帳，不會下單，沒有任何金鑰，也不使用 AI。
+# 美股收盤後、台股開盤前才有完整資料，所以是台灣 05:30 到 08:30。GitHub 的排程常晚半小時以上，所以排三次，做過的會自動跳過。
+name: 紙上交易
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/paper.yml', 'research/paper_daily.py', 'ddqt/paper.py', 'requirements.txt']   # 改到程式時試跑一次，只檢查不記帳
+  schedule:
+    - cron: '41 21 * * 0-5'   # 台灣隔天 05:41
+    - cron: '27 22 * * 0-5'   # 台灣隔天 06:27
+    - cron: '13 23 * * 0-5'   # 台灣隔天 07:13
+permissions:
+  contents: write
+concurrency:
+  group: paper
+  cancel-in-progress: false
+jobs:
+  paper:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - run: python -W ignore -m unittest discover tests
+      # 試跑：輸出到暫存資料夾，和已經存檔的決定比一比，再確認有沒有寫入的權限
+      - if: github.event_name == 'push'
+        run: |
+          mkdir -p "$RUNNER_TEMP/out" && cp 紙上交易/名單.json 紙上交易/休市日.json "$RUNNER_TEMP/out/"
+          python -W ignore research/paper_daily.py "$RUNNER_TEMP/data" --輸出 "$RUNNER_TEMP/out"
+          for f in "$RUNNER_TEMP"/out/決定/*.csv; do n=$(basename "$f"); if cmp -s "$f" "紙上交易/決定/$n"; then echo "$n 和存檔的一樣"; else echo "$n 和存檔的不同，或還沒有存檔"; diff "$f" "紙上交易/決定/$n" | head -20 || true; fi; done
+          git push --dry-run origin HEAD:main
+      - if: github.event_name != 'push'
+        run: python -W ignore research/paper_daily.py "$RUNNER_TEMP/data"
+      - if: github.event_name != 'push'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add 紙上交易
+          if git diff --cached --quiet; then echo '沒有新的紀錄'; exit 0; fi
+          git commit -qm "紙上交易：$(TZ=Asia/Taipei date +%Y/%m/%d) 自動記帳"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          exit 1
+      - if: always() && github.event_name != 'push'
+        run: '[ -f 紙上交易/帳本.csv ] && { head -1 紙上交易/帳本.csv; tail -4 紙上交易/帳本.csv; } | sed "s/,/ | /g" >> "$GITHUB_STEP_SUMMARY" || true'

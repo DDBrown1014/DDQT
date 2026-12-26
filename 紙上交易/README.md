@@ -8,11 +8,13 @@
 
 ## 每天怎麼跑
 
+**GitHub 每個交易日早上自動跑**（`.github/workflows/paper.yml`），排在台灣時間 05:41、06:27、07:13，做過的會自動跳過。跑完會自動提交，git 的時間就是「開盤前就決定好了」的證據。要看有沒有成功，到專案的 [Actions](https://github.com/DDBrown1014/DDQT/actions/workflows/paper.yml)。
+
+自己手動跑也可以，要在 05:30 到 08:30 之間：美股已經收盤，台股還沒開。大約 2 分鐘，會用掉 FinMind 2 次。
+
 ```bash
 python research/paper_daily.py /path/to/data
 ```
-
-**台灣時間早上 6 點到 8 點之間跑**：美股已經收盤，台股還沒開。大約 3 到 5 分鐘，會用掉 FinMind 2 次。跑完把 `紙上交易/` 提交上去，git 的時間就是「開盤前就決定好了」的證據。
 
 | 檔案 | 內容 |
 |---|---|

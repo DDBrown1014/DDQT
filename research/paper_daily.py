@@ -28,7 +28,7 @@ def sessions(closed, a, b): return [d for d in pd.bdate_range(a, b) if d not in 
 
 def clock(now, closed, tz, h, m):
     """最後一個已經收盤的交易日、下一個還沒開盤的交易日。第四個：現在是不是盤中，盤中資料不完整，不能做決定"""
-    t = now.astimezone(ZoneInfo(tz)); d = pd.Timestamp(t.date()); done = (t.hour, t.minute) >= (h, m); early = t.hour < 8
+    t = now.astimezone(ZoneInfo(tz)); d = pd.Timestamp(t.date()); done = (t.hour, t.minute) >= (h, m); early = (t.hour, t.minute) < (8, 30)
     s = sessions(closed, d - pd.Timedelta(days=20), d + pd.Timedelta(days=20)); return max(x for x in s if x < d or (x == d and done)), min(x for x in s if x > d or (x == d and early)), d if done else d - pd.Timedelta(days=1), d in s and not early and not done
 
 def extend(raw, live, last, nxt):
@@ -80,8 +80,17 @@ def settle(acc, days, dec, feed, cols, bt):
             led.append(dict(日期=str(d.date()), 帳戶=n, 淨值=round(x['淨值']), 當天=round(x['淨值'] / nav0 - 1, 5), 累計=round(x['淨值'] / CAPS[n] - 1, 5), 回測累計=round(a['回測'] - 1, 5), 差=round(x['淨值'] / CAPS[n] - a['回測'], 5), 回落=round(x['回落'], 5), 風控=b['level'], 投入=round(x['投入'], 4), 下單筆數=x['下單筆數'], 成本=round(x['成本']), 備註='' if go.any() else '沒有決定，不換股'))
     return led
 
+def done(now):
+    """下一個開盤的決定都存了，該記的帳也記了，就不用再下載一次"""
+    h, s = OUT / '休市日.json', OUT / '帳戶.json'
+    if not (h.exists() and s.exists()): return False
+    ch, cu = {pd.Timestamp(x) for x in json.loads(h.read_text())}, set(NYSE().holidays('2026-01-01', '2030-12-31')); a, b = clock(now, ch, 'Asia/Taipei', 14, 30), clock(now, cu, 'America/New_York', 16, 30); lim = min(a[2], b[2])
+    if not all((OUT / '決定' / f'{m}-{x[1].date()}.csv').exists() for m, x in (('台灣', a), ('美國', b))): return False
+    last = max(x for c in (ch, cu) for x in sessions(c, lim - pd.Timedelta(days=20), lim)); return last < pd.Timestamp(START) or all(v['日期'] >= str(last.date()) for v in json.loads(s.read_text()).values())
+
 def main():
     D = pathlib.Path(sys.argv[1]).resolve(); raw, live = D / 'raw', pathlib.Path(arg('--輸出', D)) / 'live'; now = dt.datetime.fromisoformat(arg('--現在', dt.datetime.now(dt.timezone.utc).isoformat()))
+    if done(now): print('今天已經做過了，不用再跑'); return
     if '--不下載' not in sys.argv: download(raw)
     h = OUT / '休市日.json'; ch = tw_closed(json.loads((raw / 'holiday.json').read_text())) | {pd.Timestamp(x) for x in (json.loads(h.read_text()) if h.exists() else [])}; h.write_text(json.dumps(sorted(str(x.date()) for x in ch)))   # 證交所只給一年份，舊的要自己留著
     cu = set(NYSE().holidays('2026-01-01', '2030-12-31')); a, b = clock(now, ch, 'Asia/Taipei', 14, 30), clock(now, cu, 'America/New_York', 16, 30)

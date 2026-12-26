@@ -29,12 +29,22 @@ class 日曆(unittest.TestCase):
     def at(self, s, tz='Asia/Taipei', h=14, m=30): a, b, c, busy = pdl.clock(dt.datetime.fromisoformat(s), self.closed, tz, h, m); return str(a.date()), str(b.date()), busy
     def test_台灣(self):
         self.assertEqual(self.at('2026-12-27T03:40+08:00'), ('2026-12-24', '2026-12-28', False)); self.assertEqual(self.at('2026-12-29T07:00+08:00'), ('2026-12-28', '2026-12-29', False))
-        self.assertEqual(self.at('2026-12-29T10:00+08:00'), ('2026-12-28', '2026-12-30', True)); self.assertEqual(self.at('2026-12-31T15:00+08:00'), ('2026-12-31', '2027-01-04', False))
+        self.assertEqual(self.at('2026-12-29T10:00+08:00'), ('2026-12-28', '2026-12-30', True)); self.assertEqual(self.at('2026-12-29T08:20+08:00')[1:], ('2026-12-29', False)); self.assertEqual(self.at('2026-12-31T15:00+08:00'), ('2026-12-31', '2027-01-04', False))
     def test_美國收盤後的台灣早上(self): self.assertEqual(self.at('2026-12-29T07:00+08:00', 'America/New_York', 16), ('2026-12-28', '2026-12-29', False))
     def test_美股休市日(self):
         d = {str(x.date()) for x in pdl.NYSE().holidays('2026-01-01', '2027-12-31')}
         self.assertEqual(d, {'2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-11-26', '2026-12-25', '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24'})
     def test_台股休市日_不把開始交易日當休市(self): self.assertEqual({str(x.date()) for x in pdl.tw_closed([dict(Date='1160101', Name='開國紀念日'), dict(Date='1160104', Name='國曆新年開始交易日'), dict(Date='1160202', Name='市場無交易，僅辦理結算交割作業。')])}, {'2027-01-01', '2027-02-02'})
+class 重複執行(unittest.TestCase):
+    def test_做過就跳過_有新的一天就要跑(self):
+        import json, tempfile, unittest.mock as um
+        with tempfile.TemporaryDirectory() as t, um.patch.object(pdl, 'OUT', pathlib.Path(t)):
+            o = pathlib.Path(t); go = lambda s: pdl.done(dt.datetime.fromisoformat(s)); (o / '決定').mkdir(); self.assertFalse(go('2026-12-28T05:41+08:00'))
+            (o / '休市日.json').write_text('["2026-12-25"]'); (o / '帳戶.json').write_text(json.dumps({'甲': {'日期': '2026-12-27'}})); self.assertFalse(go('2026-12-28T05:41+08:00'))
+            for m in ('台灣', '美國'): (o / '決定' / f'{m}-2026-12-28.csv').write_text('')
+            self.assertTrue(go('2026-12-28T05:41+08:00')); self.assertFalse(go('2026-12-29T05:41+08:00'))
+            for m in ('台灣', '美國'): (o / '決定' / f'{m}-2026-12-29.csv').write_text('')
+            self.assertFalse(go('2026-12-29T06:27+08:00')); (o / '帳戶.json').write_text(json.dumps({'甲': {'日期': '2026-12-28'}})); self.assertTrue(go('2026-12-29T06:27+08:00'))
 class 換股日(unittest.TestCase):
     def test_最後一次每週換股不能被丟掉(self):
         s = pd.Series(pd.to_datetime(['2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15'])); s.index = s; k = s[(s.dt.to_period('W') != s.shift(-1).dt.to_period('W')).values][:-1].index
