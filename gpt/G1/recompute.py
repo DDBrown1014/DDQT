@@ -157,10 +157,10 @@ def mtx_report(legs, mtx, institutions):
     }
 
 
-def combine(markets, first_day, last_day=END):
+def combine(markets, first_day, last_day=END, *, settled_only=False):
     """輸入 {市場: [通過策略的每日簡單報酬, ...]}，每天以前 60 日配置。"""
     calendar = pd.date_range(first_day, min(pd.Timestamp(last_day), END), freq="D")
-    daily = {}
+    daily, trading = {}, {}
     for name, series_list in markets.items():
         if name in {"幣", "幣套利"}:
             continue
@@ -169,17 +169,49 @@ def combine(markets, first_day, last_day=END):
         histories = pd.concat(series_list, axis=1)
         if not isinstance(histories.index, pd.DatetimeIndex) or not histories.index.is_unique:
             raise ValueError(f"{name} 請提供一日一筆的報酬")
-        daily[name] = histories.reindex(calendar).fillna(0.0).mean(axis=1)
+        panel = histories.reindex(calendar)
+        trading[name] = panel.notna().any(axis=1)
+        daily[name] = panel.fillna(0.0).mean(axis=1)
     if len(daily) != 5 or len(calendar) <= 61:
         raise ValueError("需要五個市場和超過 61 個日曆日")
     matrix = pd.DataFrame(daily)
     prior = matrix.shift(1).rolling(60).std(ddof=1) * math.sqrt(365)
+    if settled_only:
+        # d 開盤到下一個開盤的報酬，在下一開盤前尚未知。
+        # 只准使用截至昨天已成交的行情。遇休市，以最近交易日回推。
+        # 這裡假設原序列只在交易日有值，已補零的日曆資料不適用。
+        prior = prior.where(pd.DataFrame(trading)).ffill().shift(1)
     inverse = 1 / prior.clip(lower=0.05)
     weights = inverse.div(inverse.sum(axis=1), axis=0).iloc[61:]
+    if settled_only:
+        # 初期若遇假日，必須等五個市場各有一個完整窗口。
+        complete = weights.notna().all(axis=1)
+        if not complete.any():
+            raise ValueError("資料不足以估計延遲一個交易日的權重")
+        weights = weights.loc[complete.idxmax():]
     if not np.isfinite(weights).all().all() or not np.allclose(weights.sum(axis=1), 1):
         raise ValueError("缺少可用的市場權重")
     returns = (matrix.loc[weights.index] * weights).sum(axis=1)
     return returns, weights
+
+
+def portfolio_report(markets, start):
+    returns, weights = combine(markets, start)
+    delayed, delayed_weights = combine(markets, start, settled_only=True)
+    common = returns.loc[delayed.index]
+    early, early_weights = combine(markets, start, "2022-12-31")
+    pd.testing.assert_series_equal(early, returns.loc[:"2022"])
+    pd.testing.assert_frame_equal(early_weights, weights.loc[:"2022"])
+    delta = (delayed_weights - weights.loc[delayed.index]).abs()
+    return {
+        "five_markets": score(returns, 365),
+        "members": {name: len(markets[name]) for name in weights},
+        "mean_weights": weights.mean().to_dict(),
+        "base_common": score(common, 365),
+        "settled_only": score(delayed, 365),
+        "max_weight_change": float(delta.max().max()),
+        "mean_reallocation": float(delta.sum(axis=1).mean() / 2),
+    }
 
 
 def main():
@@ -195,8 +227,7 @@ def main():
             parser.error("題三請明示 --start")
         # 只讀自己在本機執行 final.py 產生的可信任檔案。
         groups = pd.read_pickle(args.data / "sleeves.pkl")
-        returns, weights = combine(groups, args.start)
-        result = {"five_markets": score(returns, 365), "markets": list(weights.columns)}
+        result = portfolio_report(groups, args.start)
     else:
         legs = contracts(load_finmind(args.data, "TaiwanFuturesDaily_data_id_TX"))
         if args.part == "tx":

@@ -92,6 +92,20 @@ class PortfolioTests(unittest.TestCase):
         self.assertAlmostEqual(summary["monthly_mean"], (0.08 + 0.03) / 2)
         self.assertAlmostEqual(summary["drawdown"], -0.1)
 
+    def test_open_return_not_available_over_market_holiday(self):
+        days = pd.date_range("2015-01-01", periods=95)
+        zero = pd.Series(0.0, index=days)
+        # 甲在第 61 日開盤，下一個開盤是第 65 日。
+        jump = zero.drop(days[62:65])
+        jump.iloc[61] = 0.1
+        groups = {"甲": [jump], "乙": [zero], "丙": [zero], "丁": [zero], "戊": [zero]}
+        _, published = g1.combine(groups, days[0], days[-1])
+        _, delayed = g1.combine(groups, days[0], days[-1], settled_only=True)
+        self.assertLess(published.at[days[62], "甲"], 0.2)
+        self.assertAlmostEqual(delayed.at[days[65], "甲"], 0.2)
+        self.assertLess(delayed.at[days[66], "甲"], 0.2)
+        self.assertAlmostEqual(published.at[days[62], "甲"], delayed.at[days[66], "甲"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,7 @@
 """核對已提交的 CSV 與歷史版本。考試表只讀取已公布結果，核對文件敘述。"""
+from collections import Counter
 from io import BytesIO
+import json
 import math
 from pathlib import Path
 from statistics import NormalDist
@@ -9,7 +11,9 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = "f3ece5c"
+BASE = "d78da56"
+AFTER_ROTATION = "c4e7831"
+BEFORE_ROTATION = "f3ece5c"
 BEFORE_DELIST = "f16fa93"
 
 
@@ -37,7 +41,7 @@ def selection(daily):
     )
 
 
-def count_trials():
+def daily_trials():
     logs = [
         "A_tx_trend", "B_tx_session", "C_tx_contrarian", "D_perp_trend",
         "E_perp_rank", "F_funding", "G_perp_contrarian", "H_tw_factor",
@@ -46,12 +50,44 @@ def count_trials():
     records = pd.concat([table(name) for name in logs], ignore_index=True)
     if records.duplicated(["family", "name"]).any():
         raise ValueError("家族內有重複名稱")
+    return records
+
+
+def member_lists():
+    return json.loads(subprocess.check_output(
+        ["git", "show", f"{BASE}:results/通過名單.json"], cwd=ROOT
+    ))
+
+
+def count_trials():
+    records = daily_trials()
     controls = records.name.str.contains("買了放著|對照")
     print("原始日線明細", len(records), "對照", controls.sum(),
           "其餘", (~controls).sum())
     etfs = records.loc[~controls & records.family.eq("I_us_lev"), "name"]
     print("ETF 依第一個詞分組", etfs.str.split().str[0].value_counts().to_dict())
     print("字串含 QQQ 的列數", etfs.str.contains("QQQ").sum())
+    groups = member_lists()
+    paper = json.loads(subprocess.check_output(
+        ["git", "show", f"{BASE}:紙上交易/名單.json"], cwd=ROOT
+    ))
+    if paper != {m: g for m, g in groups.items() if m not in {"幣", "幣套利"}}:
+        raise ValueError("紙上交易的名單與五市場不同")
+    source = table("final_before_exam")
+    expected = source.loc[source.通過].set_index(["市場", "策略"]).參數組數.to_dict()
+    found = {(m, k): len(labels) for m, group in groups.items()
+             for k, (_, labels) in group.items()}
+    if expected != found:
+        raise ValueError("通過名單與考前表不符")
+    counts = Counter((family, label) for group in groups.values()
+                     for family, labels in group.values() for label in labels)
+    print("通過的參數席次", sum(counts.values()), "非重複", len(counts),
+          "多次出現", [key for key, n in counts.items() if n > 1])
+    weights = Counter()
+    for _, labels in groups["美股"].values():
+        for label in labels:
+            weights[label.split()[0]] += 1 / len(labels) / len(groups["美股"])
+    print("美股各規則在市場內平均後，按 ETF 合計", dict(weights))
 
 
 def daily_checks():
@@ -90,7 +126,7 @@ def daily_checks():
 
 def historical_changes():
     old = table("final_before_exam", BEFORE_DELIST).set_index(["市場", "策略"])
-    new = table("final_before_exam").set_index(["市場", "策略"])
+    new = table("final_before_exam", BEFORE_ROTATION).set_index(["市場", "策略"])
     pd.testing.assert_index_equal(old.index, new.index)
     print("補資料後通過狀態改變", (old.通過 != new.通過).sum())
     for column in ["學習夏普", "驗證夏普", "驗證每月", "驗證最深跌"]:
@@ -98,10 +134,18 @@ def historical_changes():
         print(column, "變動組數", diff.ne(0).sum(), "最大絕對差", round(diff.max(), 6),
               diff.idxmax())
     columns = ["考前每月", "考前夏普", "考前最深跌"]
-    for version in [BEFORE_DELIST, BASE]:
+    for version in [BEFORE_DELIST, BEFORE_ROTATION, AFTER_ROTATION, BASE]:
         portfolio = table("portfolio_before_exam", version)
         five = portfolio.loc[portfolio.組合.str.startswith("不含") & portfolio.槓桿.eq(1)]
         print(version, "五市場 1 倍", five[columns].to_dict("records"))
+    for previous, current in [(BEFORE_ROTATION, AFTER_ROTATION), (AFTER_ROTATION, BASE)]:
+        left = table("final_exam", previous).set_index(["市場", "策略"])
+        right = table("final_exam", current).set_index(["市場", "策略"])
+        changes = right.compare(left)
+        print(previous, "→", current, "改動組數", len(changes),
+              "通過變化", (left.通過 != right.通過).sum(),
+              "最大考試夏普絕對差", (right.考試夏普 - left.考試夏普).abs().max(),
+              "組合表相同", table("portfolio_exam", previous).equals(table("portfolio_exam", current)))
 
 
 def intraday_checks():
@@ -132,6 +176,12 @@ def intraday_checks():
 
 
 def doc_checks():
+    h3 = published_pair("H3")
+    print("H3 考前通過", h3.通過.sum(), "考試截距為正", (h3.考試每年贏對照 > 0).sum(),
+          "考試截距 t 最大", h3.考試t值.max(), "考試月均勝對照",
+          (h3.考試每月 > h3.loc[h3.策略.eq("對照"), "考試每月"].item()).sum())
+    paper = table("paper_replay")
+    print(paper[["帳戶", "夏普", "每月差多少", "差超過半趴的月份", "每日相關"]].to_string(index=False))
     portfolio = published_pair("portfolio")
     print(portfolio[["組合", "槓桿", "考前每月", "考前夏普", "考前最深跌", "考試每月", "考試夏普",
                      "考試最深跌", "考試最慘月", "考試賺錢的月份", "模擬跌掉八成機率"]].to_string(index=False))
