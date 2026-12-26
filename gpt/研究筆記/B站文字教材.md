@@ -17,7 +17,7 @@
 | [2020/11/28 第 7–45 行](https://github.com/51bitquant/binance_grid_trader/blob/2a2d86a36266018fba4964a8a488d387b8f7fd4f/README.md#L7-L45) | 幣安現貨 BTCUSDT | 0.001 | 0.001 BTC | 1 |
 | [2021/11/26 第 7–39 行](https://github.com/51bitquant/binance_grid_trader/blob/deb58c1c55963db223f3edc03c68c0a73c642265/README.md#L7-L39) | 幣安現貨 ETHUSDT | 0.005 | 0.01 ETH | 1 |
 
-新版間距欄位值是舊版的五倍。兩版都沒有在這些段落寫出用哪個價格當分母。2021 年版把 `max_orders` 寫成單邊掛單筆數上限。即使每邊同時最多掛一單，成交後若繼續補單，庫存仍可一路增加。[適用行情段落](https://github.com/51bitquant/binance_grid_trader/blob/deb58c1c55963db223f3edc03c68c0a73c642265/README.md#L57-L60)偏好高波動的震盪市場，提醒合約有爆倉風險，沒有量化如何事前識別震盪。
+新版間距欄位值是舊版的五倍。這兩段說明沒有公式。再查[同版網格程式](網格教案程式.md)發現，起始報價分別以買一、賣一為基準，完全成交後改用原委託限價補單。2021 年版把 `max_orders` 寫成單邊掛單筆數上限。即使每邊同時最多掛一單，成交後若繼續補單，庫存仍可一路增加。[適用行情段落](https://github.com/51bitquant/binance_grid_trader/blob/deb58c1c55963db223f3edc03c68c0a73c642265/README.md#L57-L60)偏好高波動的震盪市場，提醒合約有爆倉風險，沒有量化如何事前識別震盪。
 
 **後續版本另算。** 同專案的中文說明另列[合約](https://github.com/51bitquant/binance_grid_trader/blob/97a65982541b93d412b4e6e8a9bc6582509f826a/README-Chinese.md#L91-L111)及[現貨](https://github.com/51bitquant/binance_grid_trader/blob/97a65982541b93d412b4e6e8a9bc6582509f826a/README-Chinese.md#L117-L142)。範例上下界 40,000、30,000，100 格，每格價差 100。另以 BTCUSDT 示範每次 0.01 BTC。每格相對買價的毛幅度在 30,000 處約 0.333%，到 39,900 處約 0.251%。同樣一格，越靠上緣，能承受的百分比費用越少。這份說明沒有標出上述 BV，不能把 100 格填回舊影片。
 
