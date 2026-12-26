@@ -43,7 +43,7 @@ def step(b, d, S=SET):
     lv = min(b['level'], 0. if dd <= S['全停'] else .5 if dd <= S['減半'] else 1.)   # 只會往下降，要使用者自己解除
     want = d['tg'] * nav * lv; tx, us = d['tx'], d['us']; ok = d['op'] & (np.nan_to_num(d['px']) > 0); px = np.where(ok, d['px'], 1.)
     n = np.where(tx, np.round(want / px), np.floor(want / px + 1e-9)); new = n * px; ch = np.where(ok, new - v, 0.)
-    big = np.abs(ch) >= np.maximum(np.where(tx, 1., np.where(us, S['美股最小下單'], S['台股最小下單'])), S['不調整的範圍'] * want); go = ok & (np.abs(ch) > 1e-6) & (big | ((new == 0) & (v > 0)) | (lv < b['level'])) & ~(d['lim'] & (ch > 0))
+    big = np.abs(ch) >= np.maximum(np.where(tx, 1., np.where(us, S['美股最小下單'], S['台股最小下單'])), S['不調整的範圍'] * want); go = ok & d.get('go', True) & (np.abs(ch) > 1e-6) & (big | ((new == 0) & (v > 0)) | (lv < b['level'])) & ~(d['lim'] & (ch > 0))
     ch = np.where(go, ch, 0.); fee = np.where(go, np.maximum(np.abs(ch) * np.where(ch > 0, d['buy'], d['sell']), np.where(tx, 0., np.where(us, S['美股最低手續費'], S['台股最低手續費']))), 0.) + np.abs(v) * d['roll']
     v = v + ch; cash = b['cash'] - ch.sum() - fee.sum(); held = np.minimum(v, want).sum() / want.sum() if want.sum() > 0 else np.nan
     return dict(cash=cash, val=v, peak=peak, level=lv), dict(淨值=cash + v.sum(), 投入=v.sum() / nav, 買到的比例=held, 下單筆數=int(go.sum()), 成本=fee.sum(), 週轉=np.abs(ch).sum() / nav, 回落=dd, 風控=lv)
