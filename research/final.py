@@ -14,18 +14,12 @@ SLEEVES += [('台股', f'選股 {k}', 'H_tw_factor', [k], ['大盤'], 252, TWB) 
 SLEEVES += [('美股', f'{e} 均線或波動控制', 'I_us_lev', [e + ' '], ['買了放著'], 252, ('I_us_lev', f'{e} 買了放著')) for e in ('SPY', 'QQQ', 'TQQQ', 'UPRO', 'SOXL')] + [('台槓桿ETF', '正2 均線或波動控制', 'I_us_lev', ['00631L'], ['買了放著'], 252, ('I_us_lev', '00631L.TW 買了放著')), ('資產輪動', '八種 ETF 輪動', 'I_us_lev', ['資產輪動'], [], 252, ('I_us_lev', 'SPY 買了放著'))]
 for m, f, a, b, g in (('台指期', 'K_bili_252', 252, TXB, '台指期'), ('幣', 'K_bili_365', 365, BT, 'BTC'), ('幣', 'K_bili_365', 365, ET, 'ETH')):
     SLEEVES += [(m, f'{g} {k}', f, [g, k], ['對照'], a, b) for k in ('Dual Thrust', '菲阿里四價', 'R-Breaker', 'RSRS', 'MACD', '雙均線', '布林下軌', '布林上軌', 'RSI', 'SuperTrend', '網格')]
-def alpha(r, b, ann):   # 扣掉「大盤漲所以跟著漲」之後，每年還多賺多少，和 t 值（Newey-West 10 天）
-    d = pd.concat([r, b], axis=1).dropna()
-    if len(d) < 100: return np.nan, np.nan
-    X = np.column_stack([np.ones(len(d)), d.iloc[:, 1]]); y = d.iloc[:, 0].to_numpy(); q = np.linalg.inv(X.T @ X); c = q @ X.T @ y; u = (y - X @ c)[:, None] * X; S = u.T @ u
-    for l in range(1, 11): g = u[l:].T @ u[:-l]; S += (1 - l / 11) * (g + g.T)
-    return c[0] * ann, c[0] / np.sqrt((q @ S @ q)[0, 0])
 allsr = {}; rows = []; keep = {}; passed = {}
 for mk, nm, f, inc, exc, ann, bench in SLEEVES:
     P = {k: v for k, v in R[f].items() if all(i in k for i in inc) and not any(e in k for e in exc) and '對照' not in k and k != '買了放著' and 'USDT 買了放著' not in k}
     D = pd.DataFrame(P); r = D.mean(axis=1); r = r.loc[D.dropna(how='all').index[0]:]; L, K = stats.split(r, ann)['learn'], stats.split(r, ann)['check']; b = R[bench[0]][bench[1]]
     pl, pk = ((D.loc[a:z].mean() > 0).mean() for a, z in (stats.LEARN, stats.CHECK)); ok = L.get('sharpe', -1) > .3 and K['sharpe'] > .5 and K['sharpe'] > L['sharpe'] / 2 and pl > .6 and pk > .6
-    pre = r.loc[:stats.CHECK[1]]; al, t = alpha(pre, b, ann); srs = [stats.sharpe(D[c].loc[:stats.CHECK[1]], ann) for c in D]; allsr[(mk, nm)] = (srs, ann)
+    pre = r.loc[:stats.CHECK[1]]; al, t = stats.alpha(pre, b, ann); srs = [stats.sharpe(D[c].loc[:stats.CHECK[1]], ann) for c in D]; allsr[(mk, nm)] = (srs, ann)
     x = dict(市場=mk, 策略=nm, 參數組數=len(P), 學習夏普=L.get('sharpe'), 驗證夏普=K['sharpe'], 學習每月=L.get('m_mean'), 驗證每月=K['m_mean'], 驗證最深跌=K['mdd'], 學習賺的參數=pl, 驗證賺的參數=pk, 贏過大盤每年=al, t值=t, 通過=ok); keep[(mk, nm)] = (r, ann, ok)
     if EXAM: X = stats.split(r, ann)['exam']; xb = stats.split(b, ann)['exam']; x |= dict(考試夏普=X['sharpe'], 考試每月=X['m_mean'], 考試最深跌=X['mdd'], 考試買了放著每月=xb['m_mean'], 考試買了放著夏普=xb['sharpe'])
     rows.append(x)

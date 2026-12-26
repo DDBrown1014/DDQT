@@ -8,6 +8,7 @@ def one(s):
     for i in range(4):
         try:
             r = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=30).read())['chart']['result'][0]
+            if not r.get('timestamp'): return None   # 有代號但一天資料都沒有（多半已下市），重試也不會有
             q = r['indicators']['quote'][0]
             d = pd.DataFrame({'t': r['timestamp'], **{k: q[k] for k in ('open', 'high', 'low', 'close', 'volume')}, 'adj': r['indicators']['adjclose'][0]['adjclose']})
             d['date'] = (pd.to_datetime(d.t + r['meta']['gmtoffset'], unit='s')).dt.normalize(); d['sym'] = s
