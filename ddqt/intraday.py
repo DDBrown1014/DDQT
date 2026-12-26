@@ -5,16 +5,16 @@ from numba import njit
 @njit(cache=True)
 def trades(o, h, l, c, sig, stop, tgt, hold):
     """sig[t] 收盤成立 → t+1 開盤買。先檢查停損再檢查停利；跳空越過停損，用開盤價出場。回傳 進場、出場、報酬、R"""
-    E, X, G, R = [], [], [], []; t, n = 0, len(o)
+    t, n, m = 0, len(o), 0; E, X, G, R = np.zeros(n, np.int64), np.zeros(n, np.int64), np.zeros(n), np.zeros(n)
     while t < n - 2:
         if sig[t] and stop[t] < o[t + 1] < tgt[t]:
             e, a = t + 1, o[t + 1]; x, j = c[min(e + hold, n - 1)], min(e + hold, n - 1)
             for k in range(e, min(e + hold, n)):
                 if l[k] <= stop[t]: x, j = min(stop[t], o[k]), k; break
                 if h[k] >= tgt[t]: x, j = max(tgt[t], o[k]) if k > e else tgt[t], k; break
-            E.append(e); X.append(j); G.append((x - a) / abs(a)); R.append((x - a) / (a - stop[t])); t = j
+            E[m] = e; X[m] = j; G[m] = (x - a) / abs(a); R[m] = (x - a) / (a - stop[t]); m += 1; t = j
         else: t += 1
-    return np.array(E), np.array(X), np.array(G), np.array(R)
+    return E[:m], X[:m], G[:m], R[:m]
 
 @njit(cache=True)
 def pivots(h, l, n, gap):
