@@ -50,8 +50,8 @@ def third_wednesday(month):
     return first + pd.Timedelta(days=14 + (2 - first.weekday()) % 7)
 
 
-def contracts(tx):
-    """以日曆及前日量決定今日交易合約，再查該合約的成交價。"""
+def contracts(tx, *, sessions=None):
+    """以日曆及前日量選約。缺獨立日曆時，行情日只能作為事後代理。"""
     monthly = tx.contract_date.astype(str).str.fullmatch(r"[0-9]{6}")
     day = tx.loc[monthly & tx.trading_session.eq("position") & (tx.date <= END)].copy()
     day["contract_date"] = day.contract_date.astype(str)
@@ -61,6 +61,15 @@ def contracts(tx):
     quotes = quotes.apply(pd.to_numeric, errors="coerce").unstack().sort_index()
     opens, closes, volumes = quotes["open"], quotes["close"], quotes["volume"]
     dates = quotes.index
+    if sessions is not None:
+        expected = pd.DatetimeIndex(sessions)
+        if expected.hasnans or not expected.is_unique or not expected.is_monotonic_increasing:
+            raise ValueError("交易日曆缺漏、重複或未依日期排序")
+        expected = expected[expected <= END]
+        if not expected.equals(dates):
+            raise ValueError(f"交易日曆與行情不符，缺 {len(expected.difference(dates))} 日，"
+                             f"多 {len(dates.difference(expected))} 日")
+        dates = expected
     expiry = {symbol: third_wednesday(symbol) for symbol in volumes.columns}
     legs = []
     for previous, today, tomorrow in zip(dates, dates[1:], dates[2:]):
@@ -76,8 +85,9 @@ def contracts(tx):
         prices = np.array([entry, exit_price, previous_close, close])
         if not np.isfinite(prices).all() or prices.min() <= 0:
             raise ValueError(f"{today.date()} {chosen} 報價無效，不能用明日報價回頭換標的")
-        legs.append((today, chosen, close / previous_close, exit_price / entry - 1))
-    frame = pd.DataFrame(legs, columns=["date", "symbol", "factor", "gross"]).set_index("date")
+        legs.append((today, chosen, close / previous_close, exit_price / entry - 1, tomorrow))
+    columns = ["date", "symbol", "factor", "gross", "exit_date"]
+    frame = pd.DataFrame(legs, columns=columns).set_index("date")
     if frame.empty:
         raise ValueError("大台日盤不足三個交易日")
     frame["price"] = frame.factor.cumprod()
@@ -88,25 +98,36 @@ def retail_signal(mtx, institutions):
     """先加總未平倉量，再取比值。分母納入所有日盤非價差合約。"""
     spread = mtx.contract_date.astype(str).str.contains("/", regex=False)
     daily = mtx.loc[mtx.trading_session.eq("position") & ~spread & (mtx.date <= END)].copy()
+    if daily.contract_date.isna().any() or daily.contract_date.astype(str).str.strip().eq("").any():
+        raise ValueError("小台日盤缺少合約名稱")
     if daily.duplicated(["date", "contract_date"]).any():
         raise ValueError("小台日盤有重複合約")
     daily["open_interest"] = pd.to_numeric(daily["open_interest"])
-    if daily.open_interest.isna().any() or daily.open_interest.lt(0).any():
+    if not np.isfinite(daily.open_interest).all() or daily.open_interest.lt(0).any():
         raise ValueError("小台日盤未平倉量缺漏或為負")
     denominator = daily.groupby("date").open_interest.sum(min_count=1)
     institutions = institutions.loc[institutions.date <= END].copy()
-    if "institutional_investors" in institutions.columns:
-        if institutions.duplicated(["date", "institutional_investors"]).any():
-            raise ValueError("同日法人類別重複")
-        if not institutions.groupby("date").institutional_investors.nunique().eq(3).all():
-            raise ValueError("三大法人有缺漏")
-    net = pd.to_numeric(institutions.short_open_interest_balance_volume) - pd.to_numeric(
-        institutions.long_open_interest_balance_volume
-    )
-    if net.isna().any():
-        raise ValueError("缺少法人的多空未平倉量")
+    if "institutional_investors" not in institutions or institutions.empty:
+        raise ValueError("需要三大法人類別")
+    if institutions.duplicated(["date", "institutional_investors"]).any():
+        raise ValueError("同日法人類別重複")
+    if (not institutions.institutional_investors.isin(["自營商", "投信", "外資"]).all()
+            or not institutions.groupby("date").size().eq(3).all()):
+        raise ValueError("三大法人有缺漏或類別不符")
+    short = pd.to_numeric(institutions.short_open_interest_balance_volume)
+    long = pd.to_numeric(institutions.long_open_interest_balance_volume)
+    if not np.isfinite([short, long]).all() or (short < 0).any() or (long < 0).any():
+        raise ValueError("法人的多空未平倉量缺漏或為負")
+    net = short - long
     numerator = net.groupby(institutions.date).sum(min_count=1)
-    ratio = numerator.div(denominator.where(denominator > 0)).dropna().sort_index()
+    common = numerator.index.intersection(denominator.index).sort_values()
+    if len(common) < 20 or not denominator.loc[common].gt(0).all():
+        raise ValueError("兩份小台資料的共同有效期間不足，或總未平倉量為零")
+    inside = numerator.index.union(denominator.index)
+    inside = inside[(inside >= common.min()) & (inside <= common.max())]
+    if len(inside) != len(common):
+        raise ValueError("小台日盤與三大法人日期不一致")
+    ratio = numerator.loc[common] / denominator.loc[common]
     window = ratio.rolling(20, min_periods=20)
     z = (ratio - window.mean()) / window.std(ddof=1).replace(0, np.nan)
     return -np.sign(z.dropna())
@@ -123,6 +144,8 @@ def transactions(legs, position):
 
 
 def futures_report(legs, signals, start, delay=1):
+    if not isinstance(delay, int) or delay < 1:
+        raise ValueError("收盤訊號至少延後一個交易日")
     first = signals.first_valid_index()
     if first is None:
         raise ValueError("沒有有效訊號")
@@ -135,7 +158,7 @@ def futures_report(legs, signals, start, delay=1):
     data = transactions(legs, pos).loc[start:END]
     net = data.gross - data.sides * FEE
     doubled = data.gross - data.sides * (2 * FEE)
-    return {
+    result = {
         "base": score(net, 252),
         "double": score(doubled, 252),
         "learn": score(net.loc[:"2022"], 252),
@@ -146,13 +169,37 @@ def futures_report(legs, signals, start, delay=1):
         "two_side_days": int(data.sides.eq(2).sum()),
         "annual_cost": float(data.sides.mean() * FEE * 252),
     }
+    if "exit_date" in legs:
+        exits = legs.loc[data.index, "exit_date"]
+        if not ((exits > data.index) & (exits <= END)).all():
+            raise ValueError("期貨損益的出場日期不在允許的區間")
+        settled = exits <= pd.Timestamp("2022-12-31")
+        crossed = (data.index < pd.Timestamp("2023-01-01")) & ~settled
+        # 訊號、價格和交易日不變，單獨檢查期初從零建倉及期末平倉的成本。
+        scoped = pos.loc[data.index]
+        closed = transactions(legs.loc[data.index], scoped)
+        closed.iloc[-1, closed.columns.get_loc("sides")] += abs(scoped.iloc[-1])
+        result["boundary"] = {
+            "learn_settled": score(net[settled], 252),
+            "learn_double_settled": score(doubled[settled], 252),
+            "crossed": [
+                [str(day.date()), str(exits.at[day].date()), float(net.at[day])]
+                for day in net.index[crossed]
+            ],
+            "prior_position": float(pos.shift(fill_value=0.0).at[scoped.index[0]]),
+            "first_position": float(scoped.iloc[0]),
+            "last_position": float(scoped.iloc[-1]),
+            "flat_to_flat_sides": int(closed.sides.sum()),
+            "flat_to_flat": score(closed.gross - FEE * closed.sides, 252),
+        }
+    return result
 
 
 def tx_report(legs):
     moving_average = legs.price.rolling(60).mean()
     trend = (legs.price > moving_average).astype(float)
     hold = pd.Series(1.0, index=legs.index)
-    changes = legs.symbol.ne(legs.symbol.shift()).loc["1999":END]
+    changes = (legs.symbol.ne(legs.symbol.shift()) & legs.symbol.shift().notna()).loc["1999":END]
     return {
         "rolls_per_year": changes.groupby(changes.index.year).sum().to_dict(),
         "TX_MA60": futures_report(legs, trend, "1999-01-01"),
@@ -160,7 +207,14 @@ def tx_report(legs):
     }
 
 
-def mtx_report(legs, mtx, institutions):
+def mtx_report(legs, mtx, institutions, *, monthly_subset=False):
+    if not monthly_subset:
+        day = mtx.loc[mtx.trading_session.eq("position")
+                      & ~mtx.contract_date.astype(str).str.contains("/", regex=False)]
+        full = legs.loc["2018-07":END].index.union(pd.DatetimeIndex([END]))
+        if (len(full.difference(day.date)) or len(full.difference(institutions.date))
+                or not day.contract_date.astype(str).str.contains("W").any()):
+            raise ValueError("題二需要完整小台日盤（含週契約）與法人紀錄")
     signal = retail_signal(mtx, institutions)
     if signal.empty:
         raise ValueError("小台無有效的 20 日訊號")
@@ -172,20 +226,40 @@ def mtx_report(legs, mtx, institutions):
     }
 
 
-def combine(markets, first_day, last_day=END, *, settled_only=False):
+def market_panel(name, members):
+    if len(members) == 0:
+        raise ValueError(f"{name} 沒有策略")
+    histories = members if isinstance(members, pd.DataFrame) else pd.concat(members, axis=1)
+    dates = histories.index
+    if (not isinstance(dates, pd.DatetimeIndex) or dates.hasnans or not dates.is_unique
+            or dates.tz is not None or not dates.equals(dates.normalize())):
+        raise ValueError(f"{name} 請提供按當地日期標示的一日一筆報酬")
+    if not histories.columns.is_unique or histories.shape[1] == 0:
+        raise ValueError(f"{name} 的策略名稱重複或空白")
+    return histories
+
+
+def combine(markets, first_day, last_day=END, *, settled_only=False, session_dates=None):
     """輸入 {市場: [通過策略的每日簡單報酬, ...]}，每天以前 60 日配置。"""
     calendar = pd.date_range(first_day, min(pd.Timestamp(last_day), END), freq="D")
     daily, trading = {}, {}
     for name, series_list in markets.items():
         if name in {"幣", "幣套利"}:
             continue
-        if not series_list:
-            raise ValueError(f"{name} 沒有策略")
-        histories = pd.concat(series_list, axis=1)
-        if not isinstance(histories.index, pd.DatetimeIndex) or not histories.index.is_unique:
-            raise ValueError(f"{name} 請提供一日一筆的報酬")
+        histories = market_panel(name, series_list)
         panel = histories.reindex(calendar)
-        trading[name] = panel.notna().any(axis=1)
+        if not panel.notna().any(axis=0).all() or not np.isfinite(panel.fillna(0)).all().all():
+            raise ValueError(f"{name} 有策略整段沒有資料或含非有限報酬")
+        if session_dates is None:
+            trading[name] = panel.notna().any(axis=1)
+        else:
+            sessions = pd.DatetimeIndex(session_dates[name])
+            if sessions.hasnans or not sessions.is_unique or not sessions.is_monotonic_increasing:
+                raise ValueError(f"{name} 交易日曆缺漏、重複或未排序")
+            active = pd.Series(calendar.isin(sessions), index=calendar)
+            if panel.loc[active].isna().any().any() or panel.loc[~active].fillna(0).ne(0).any().any():
+                raise ValueError(f"{name} 報酬與交易日曆不符")
+            trading[name] = active
         daily[name] = panel.fillna(0.0).mean(axis=1)
     if len(daily) != 5 or len(calendar) <= 61:
         raise ValueError("需要五個市場和超過 61 個日曆日")
@@ -194,7 +268,7 @@ def combine(markets, first_day, last_day=END, *, settled_only=False):
     if settled_only:
         # d 開盤到下一個開盤的報酬，在下一開盤前尚未知。
         # 只准使用截至昨天已成交的行情。遇休市，以最近交易日回推。
-        # 這裡假設原序列只在交易日有值，已補零的日曆資料不適用。
+        # 不提供獨立日曆時，假設原序列只在交易日有值。已補零的日曆資料不適用。
         prior = prior.where(pd.DataFrame(trading)).ffill().shift(1)
     inverse = 1 / prior.clip(lower=0.05)
     weights = inverse.div(inverse.sum(axis=1), axis=0).iloc[61:]
@@ -211,6 +285,8 @@ def combine(markets, first_day, last_day=END, *, settled_only=False):
 
 
 def portfolio_report(markets, start):
+    if pd.Timestamp(start).year != 2015:
+        raise ValueError("題三配置起日必須在 2015 年")
     returns, weights = combine(markets, start)
     delayed, delayed_weights = combine(markets, start, settled_only=True)
     common = returns.loc[delayed.index]
@@ -218,9 +294,22 @@ def portfolio_report(markets, start):
     pd.testing.assert_series_equal(early, returns.loc[:"2022"])
     pd.testing.assert_frame_equal(early_weights, weights.loc[:"2022"])
     delta = (delayed_weights - weights.loc[delayed.index]).abs()
+    coverage = {}
+    for name in weights:
+        panel = market_panel(name, markets[name]).reindex(pd.date_range(start, END))
+        any_data, all_data = panel.notna().any(axis=1), panel.notna().all(axis=1)
+        coverage[name] = {
+            "first": str(any_data[any_data].index[0].date()),
+            "members": panel.shape[1],
+            "full_dates": int(all_data.sum()),
+            "partial_dates": int((any_data & ~all_data).sum()),
+            "empty_dates": int((~any_data).sum()),
+        }
     return {
         "five_markets": score(returns, 365),
-        "members": {name: len(markets[name]) for name in weights},
+        "members": {name: c["members"] for name, c in coverage.items()},
+        "coverage": coverage,
+        "timing_note": "未附獨立開市日曆。延遲版假定休市日缺列，不能用已補零資料驗證可得性。",
         "mean_weights": weights.mean().to_dict(),
         "base_common": score(common, 365),
         "settled_only": score(delayed, 365),
@@ -238,10 +327,13 @@ def main():
     if args.data is None:
         parser.error("請指定 --data 或 DDQT_DATA")
     if args.part == "portfolio":
+        from audit_tables import check_members
+
         if not args.start:
             parser.error("題三請明示 --start")
         # 只讀自己在本機執行 final.py 產生的可信任檔案。
         groups = pd.read_pickle(args.data / "sleeves.pkl")
+        check_members(groups, portfolio=True)
         result = portfolio_report(groups, args.start)
     else:
         legs = contracts(load_finmind(args.data, "TaiwanFuturesDaily_data_id_TX"))

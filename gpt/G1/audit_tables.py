@@ -59,6 +59,20 @@ def member_lists():
     ))
 
 
+def check_members(groups, *, portfolio=False):
+    """驗證原名單中的組別名稱。不把缺席者以零報酬代替。"""
+    manifest = member_lists()
+    skip = {"幣", "幣套利"} if portfolio else set()
+    if set(groups) - skip != set(manifest) - skip:
+        raise ValueError("市場與凍結名單不同，請先核對版本和輸入格式")
+    for name, expected in manifest.items():
+        if name in skip:
+            continue
+        actual = groups[name]
+        if not hasattr(actual, "keys") or set(actual.keys()) != set(expected):
+            raise ValueError(f"{name} 組別與凍結名單不同，請先核對版本和名稱")
+
+
 def count_trials():
     records = daily_trials()
     controls = records.name.str.contains("買了放著|對照")
@@ -81,6 +95,13 @@ def count_trials():
         raise ValueError("通過名單與考前表不符")
     counts = Counter((family, label) for group in groups.values()
                      for family, labels in group.values() for label in labels)
+    known = set(zip(records.family, records.name))
+    if set(counts) - known:
+        raise ValueError("通過名單含原始明細沒有的成員")
+    for group in groups.values():
+        for _, labels in group.values():
+            if len(labels) != len(set(labels)):
+                raise ValueError("同一組內有重複成員")
     print("通過的參數席次", sum(counts.values()), "非重複", len(counts),
           "多次出現", [key for key, n in counts.items() if n > 1])
     weights = Counter()
@@ -113,7 +134,7 @@ def daily_checks():
         print("雙尾常態 Bonferroni 參考", n, "臨界值", round(critical, 4),
               "通過且超過正門檻", passed.loc[passed.t值 > critical, "策略"].tolist())
     n = int(daily.參數組數.sum())
-    print("全虛無假設下，單次雙尾 5% 的預期假陽性", n * 0.05,
+    print("全虛無假設下，單次雙尾 5% 的預期假陽性", n * 0.05, "其中正尾", n * 0.025,
           "獨立時至少一次", 1 - 0.95 ** n)
     print("獨立標準常態單尾最大值的中位數", normal.inv_cdf(0.5 ** (1 / n)))
     print("學習或驗證夏普 > 2",

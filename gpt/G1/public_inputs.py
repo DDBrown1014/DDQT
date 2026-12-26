@@ -70,13 +70,20 @@ def check_tx(tx, reference):
     day = tx.loc[monthly & tx.trading_session.eq("position")].copy()
     day["contract"] = "TX" + day.contract_date
     overlap = reference.loc[reference.date <= str(END.date())]
-    both = overlap.merge(day, how="left", on=["date", "contract"], validate="one_to_one")
+    if overlap.empty:
+        raise ValueError("沒有可比的大台行情")
+    sample = day.loc[day.date.between(overlap.date.min(), overlap.date.max())]
+    both = overlap.merge(sample, how="outer", on=["date", "contract"],
+                         validate="one_to_one", indicator=True)
+    if not both._merge.eq("both").all():
+        raise ValueError("交叉核對發現交易日或合約缺漏")
     missing = both.open_x.isna() & both.close_x.isna()
     zero_volume = both.volume.eq(0) & both.open_y.eq(0) & both.close_y.eq(0)
     matched = both.open_x.eq(both.open_y) & both.close_x.eq(both.close_y)
     if not (matched | (missing & zero_volume)).all():
         raise ValueError("交叉核對發現開收盤差異，請先逐筆檢查")
-    print("TX 日盤交易日", day.date.nunique(), "交叉核對", len(both),
+    print("TX 日盤交易日", day.date.nunique(), "交集", overlap.date.min(), overlap.date.max(),
+          overlap.date.nunique(), "日，交叉核對", len(both),
           "開收一致", matched.sum(), "缺報價且零成交", missing.sum())
 
 
@@ -127,7 +134,7 @@ def check_monthly_only(root, archive):
             net = book.gross - FEE * multiplier * book.sides
             print(label, multiplier, "倍成本", score(net, 252), "單邊次數", int(book.sides.sum()))
     print("僅月契約、僅 2020–2024 的診斷，與完整答案分開")
-    print(json.dumps(mtx_report(legs, raw, firms), indent=2, allow_nan=False))
+    print(json.dumps(mtx_report(legs, raw, firms, monthly_subset=True), indent=2, allow_nan=False))
 
 
 def main():
