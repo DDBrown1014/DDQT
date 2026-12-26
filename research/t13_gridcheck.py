@@ -9,7 +9,11 @@ from ddqt.grid import grid, martin
 def old(s):
     f = engine.DATA / 'm15' / f'{s}_spot_2017.pkl'
     if f.exists(): return pd.read_pickle(f)
-    def one(m): z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(f'https://s3-ap-northeast-1.amazonaws.com/data.binance.vision/data/spot/monthly/klines/{s}USDT/15m/{s}USDT-15m-{m}.zip', timeout=40).read())); return [r.split(',')[:5] for r in z.read(z.namelist()[0]).decode().splitlines() if r[:1].isdigit()]
+    def one(m):
+        for i in range(4):
+            try: z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(f'https://s3-ap-northeast-1.amazonaws.com/data.binance.vision/data/spot/monthly/klines/{s}USDT/15m/{s}USDT-15m-{m}.zip', timeout=40).read())); return [r.split(',')[:5] for r in z.read(z.namelist()[0]).decode().splitlines() if r[:1].isdigit()]
+            except Exception:
+                if i == 3: raise
     with ThreadPoolExecutor(12) as ex: d = pd.DataFrame([r for q in ex.map(one, [str(m) for m in pd.period_range('2017-08', '2019-12', freq='M')]) for r in q], columns=list('tohlc')).astype(float)
     d.index = pd.to_datetime(d.t, unit='ms'); d = d[~d.index.duplicated()].sort_index(); d.to_pickle(f); return d
 def go(d, m, name, L, cost, carry, ann, a=None, b=None):
