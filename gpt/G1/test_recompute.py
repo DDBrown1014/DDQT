@@ -65,6 +65,11 @@ class FuturesTests(unittest.TestCase):
             "long_open_interest_balance_volume": 0,
         })
         self.assertEqual(g1.retail_signal(mtx, firms).tolist(), [-1, 1])
+        firms["institutional_investors"] = ["投信", "外資", "自營商"] * 21
+        with self.assertRaisesRegex(ValueError, "三大法人"):
+            g1.retail_signal(mtx, firms.iloc[1:])
+        with self.assertRaisesRegex(ValueError, "日盤未平倉量"):
+            g1.retail_signal(mtx.assign(open_interest=np.nan), firms)
 
 
 class PortfolioTests(unittest.TestCase):

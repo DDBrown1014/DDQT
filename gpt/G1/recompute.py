@@ -31,13 +31,16 @@ def score(returns, annual_days):
 
 
 def load_finmind(path, prefix):
-    files = sorted((path / "finmind").glob(prefix + "*.json"))
+    files = sorted(f for f in (path / "finmind").glob(prefix + "*.json")
+                   if f.stem == prefix or f.stem.startswith(prefix + "_"))
     if len(files) != 1:
         raise ValueError(f"{prefix} 需要恰好一份原始資料，找到 {len(files)} 份")
     payload = json.loads(files[0].read_text(encoding="utf-8-sig"))
-    if not payload.get("data"):
+    if payload.get("status", 200) != 200 or not payload.get("data"):
         raise ValueError(f"{prefix} 回應沒有資料")
     frame = pd.DataFrame(payload["data"])
+    if "futures_id" in frame and not frame.futures_id.eq(prefix.rsplit("_", 1)[-1]).all():
+        raise ValueError(f"{prefix} 商品代碼不符")
     frame["date"] = pd.to_datetime(frame["date"], errors="raise")
     return frame.loc[frame.date <= END].copy()
 
@@ -88,14 +91,20 @@ def retail_signal(mtx, institutions):
     if daily.duplicated(["date", "contract_date"]).any():
         raise ValueError("小台日盤有重複合約")
     daily["open_interest"] = pd.to_numeric(daily["open_interest"])
+    if daily.open_interest.isna().any() or daily.open_interest.lt(0).any():
+        raise ValueError("小台日盤未平倉量缺漏或為負")
     denominator = daily.groupby("date").open_interest.sum(min_count=1)
     institutions = institutions.loc[institutions.date <= END].copy()
     if "institutional_investors" in institutions.columns:
         if institutions.duplicated(["date", "institutional_investors"]).any():
             raise ValueError("同日法人類別重複")
+        if not institutions.groupby("date").institutional_investors.nunique().eq(3).all():
+            raise ValueError("三大法人有缺漏")
     net = pd.to_numeric(institutions.short_open_interest_balance_volume) - pd.to_numeric(
         institutions.long_open_interest_balance_volume
     )
+    if net.isna().any():
+        raise ValueError("缺少法人的多空未平倉量")
     numerator = net.groupby(institutions.date).sum(min_count=1)
     ratio = numerator.div(denominator.where(denominator > 0)).dropna().sort_index()
     window = ratio.rolling(20, min_periods=20)
