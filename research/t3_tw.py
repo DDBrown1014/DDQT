@@ -8,7 +8,7 @@ P = (1 + R.fillna(0)).cumprod()
 F = {'動能12-1月': P.shift(20) / P.shift(250) - 1, '動能6月': P / P.shift(120) - 1, '動能3月': P / P.shift(60) - 1, '離一年高點近': P / P.rolling(250).max(), '低波動': -R.rolling(120, min_periods=100).std(),
      '短期反轉1週': -(P / P.shift(5) - 1), '短期反轉1月': -(P / P.shift(20) - 1), '動能÷波動': (P.shift(5) / P.shift(125) - 1) / R.rolling(120, min_periods=100).std(), '量縮': -(liq / M.rolling(120, min_periods=100).mean())}
 idx = O.index; s = idx.to_series()
-RB = {'月': s[(s.dt.month != s.shift(-1).dt.month).values][:-1].index, '週': s[(s.dt.isocalendar().week != s.shift(-1).dt.isocalendar().week).values][:-1].index}
+RB = {'月': s[(s.dt.month != s.shift(-1).dt.month).values][:-1].index, '週': s[(s.dt.to_period('W') != s.shift(-1).dt.to_period('W')).values][:-1].index}   # 最後一列一定會被當成換股日，[:-1] 拿掉的只能是它。用 isocalendar 比，最後一列是空值，會變成刪掉真的換股日
 H = engine.Log('H_tw_factor'); tn = {}
 def go(name, X, n, rb, mask=None):
     d = RB[rb]; d = d[d >= idx[260]]; x = X.where(U).loc[d]; w = (x.rank(axis=1, ascending=False, method='first') <= n).astype(float); w = w.div(n)

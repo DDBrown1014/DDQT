@@ -4,8 +4,8 @@ import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 import numpy as np, pandas as pd
 from ddqt import tx, costs, engine
 x = tx.tx(); T = pd.DataFrame(dict(o=x.open, h=x.high, l=x.low, c=x.close, px=x.px, hi=x.hi, lo=x.lo, r=x.roo)); T['same'] = x.k == x.k.shift()
-b = pd.read_pickle(engine.DATA / 'binance' / 'um_1d.pkl'); MK = {'台指期': (T, costs.TX, 252)}
-for s in ('BTCUSDT', 'ETHUSDT'):
+B = engine.DATA / 'binance' / 'um_1d.pkl'; b = pd.read_pickle(B) if B.exists() else None; MK = {'台指期': (T, costs.TX, 252)}
+for s in ('BTCUSDT', 'ETHUSDT') if B.exists() else ():   # 紙上交易不碰幣，沒有這份資料
     q = b[b.sym == s].copy(); q.index = pd.to_datetime(q.t.where(q.t < 1e14, q.t // 1000), unit='ms').dt.normalize(); q = q[~q.index.duplicated()].sort_index()
     MK[s[:3]] = (pd.DataFrame(dict(o=q.o, h=q.h, l=q.l, c=q.c, px=q.c, hi=q.h, lo=q.l, r=q.o.shift(-1) / q.o - 1)), costs.PERP_BIG, 365)
 def intraday(d, up, dn, cost):

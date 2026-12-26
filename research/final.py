@@ -20,7 +20,7 @@ def alpha(r, b, ann):   # 扣掉「大盤漲所以跟著漲」之後，每年還
     X = np.column_stack([np.ones(len(d)), d.iloc[:, 1]]); y = d.iloc[:, 0].to_numpy(); q = np.linalg.inv(X.T @ X); c = q @ X.T @ y; u = (y - X @ c)[:, None] * X; S = u.T @ u
     for l in range(1, 11): g = u[l:].T @ u[:-l]; S += (1 - l / 11) * (g + g.T)
     return c[0] * ann, c[0] / np.sqrt((q @ S @ q)[0, 0])
-allsr = {}; rows = []; keep = {}
+allsr = {}; rows = []; keep = {}; passed = {}
 for mk, nm, f, inc, exc, ann, bench in SLEEVES:
     P = {k: v for k, v in R[f].items() if all(i in k for i in inc) and not any(e in k for e in exc) and '對照' not in k and k != '買了放著' and 'USDT 買了放著' not in k}
     D = pd.DataFrame(P); r = D.mean(axis=1); r = r.loc[D.dropna(how='all').index[0]:]; L, K = stats.split(r, ann)['learn'], stats.split(r, ann)['check']; b = R[bench[0]][bench[1]]
@@ -29,5 +29,7 @@ for mk, nm, f, inc, exc, ann, bench in SLEEVES:
     x = dict(市場=mk, 策略=nm, 參數組數=len(P), 學習夏普=L.get('sharpe'), 驗證夏普=K['sharpe'], 學習每月=L.get('m_mean'), 驗證每月=K['m_mean'], 驗證最深跌=K['mdd'], 學習賺的參數=pl, 驗證賺的參數=pk, 贏過大盤每年=al, t值=t, 通過=ok); keep[(mk, nm)] = (r, ann, ok)
     if EXAM: X = stats.split(r, ann)['exam']; xb = stats.split(b, ann)['exam']; x |= dict(考試夏普=X['sharpe'], 考試每月=X['m_mean'], 考試最深跌=X['mdd'], 考試買了放著每月=xb['m_mean'], 考試買了放著夏普=xb['sharpe'])
     rows.append(x)
+    if ok: passed.setdefault(mk, {})[nm] = [f, list(P)]
 t = pd.DataFrame(rows); n = int(t.參數組數.sum()); t.to_csv(engine.RES / ('final_exam.csv' if EXAM else 'final_before_exam.csv'), index=False, float_format='%.4f'); pd.to_pickle(keep, engine.DATA / 'sleeves.pkl')
+(engine.RES / '通過名單.json').write_text(json.dumps(passed, ensure_ascii=False, indent=1))
 pd.set_option('display.unicode.east_asian_width', True); print('總共試了', n, '組參數；通過', int(t.通過.sum()), '組策略 /', len(t)); print((t[t.通過] if EXAM else t.sort_values(['通過', '驗證夏普'], ascending=False)).drop(columns=['學習賺的參數', '驗證賺的參數']).round(3).to_string(index=False))

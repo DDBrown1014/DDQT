@@ -18,6 +18,7 @@ B.add('只抱夜盤', n.night - 2 * costs.TX); B.add('只抱日盤', n.day - 2 *
 B.add('夜盤方向延續到日盤', np.sign(n.night) * n.day - 2 * costs.TX); B.add('夜盤方向反著做日盤', -np.sign(n.night) * n.day - 2 * costs.TX)
 B.add('昨天日盤方向延續到夜盤', np.sign(n.day.shift(1)) * n.night - 2 * costs.TX); B.add('昨天日盤反著做夜盤', -np.sign(n.day.shift(1)) * n.night - 2 * costs.TX)
 B.save()
+if not next(T.F.glob('TaiwanFuturesInstitutionalInvestors*'), None): sys.exit()   # 紙上交易只用到 A，沒抓散戶資料就到這裡
 C = engine.Log('C_tx_contrarian'); r = T.retail(); m = T.margin(); print('散戶多空比', r.index[0].date(), r.index[-1].date(), r.describe().round(3).to_dict())
 for w in (20, 60, 120):
     z = (r - r.rolling(w).mean()) / r.rolling(w).std()
