@@ -1,0 +1,88 @@
+{
+  "year": 2024,
+  "revision": "904bd12e3eb9077a7fc28d6d17ec69f103f32983",
+  "files": 53,
+  "empty_weeks": [],
+  "quality": {
+    "rows": 56217145,
+    "seconds": 14997447,
+    "same_ms": 0,
+    "zero_spread": 0,
+    "nonpositive_size": 0,
+    "reversed": 0,
+    "invalid_prices": 0,
+    "crossed": 0
+  },
+  "dates_with_quotes": 313,
+  "missing_weekdays": [
+    "2024-03-29"
+  ],
+  "missing_weekend_days": 52,
+  "min_rows_on_active_day": 1754,
+  "max_rows_on_active_day": 422406,
+  "all_usd": {
+    "p50": 0.387,
+    "p90": 0.45,
+    "p99": 0.617
+  },
+  "second_usd": {
+    "p50": 0.38,
+    "p90": 0.447,
+    "p99": 0.612
+  },
+  "seconds_apart": {
+    "1": {
+      "pairs": 12274107,
+      "strict": 83965,
+      "equal": 4787,
+      "strict_plus_1bp_each": 4277
+    },
+    "5": {
+      "pairs": 11789175,
+      "strict": 694673,
+      "equal": 30338,
+      "strict_plus_1bp_each": 60949
+    },
+    "30": {
+      "pairs": 11673731,
+      "strict": 3531784,
+      "equal": 75754,
+      "strict_plus_1bp_each": 816112
+    }
+  },
+  "bars": {
+    "any": 23733,
+    "missing_edge": 24,
+    "flat": 21
+  },
+  "ordering": {
+    "extrema": {
+      "up": 12126,
+      "up_mismatch": 1398,
+      "down": 11562,
+      "down_mismatch": 1400,
+      "time_tie": 0
+    },
+    "20bp": {
+      "up": 17,
+      "up_mismatch": 0,
+      "down": 14,
+      "down_mismatch": 0,
+      "time_tie": 0
+    },
+    "50bp": {
+      "up": 0,
+      "up_mismatch": 0,
+      "down": 0,
+      "down_mismatch": 0,
+      "time_tie": 0
+    },
+    "100bp": {
+      "up": 0,
+      "up_mismatch": 0,
+      "down": 0,
+      "down_mismatch": 0,
+      "time_tie": 0
+    }
+  }
+}
