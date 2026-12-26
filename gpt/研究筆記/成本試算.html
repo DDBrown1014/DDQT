@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>DDQT｜網格、剝頭皮與黃金點差</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f4f4ed;--white:#fffef9;--ink:#132f30;--teal:#00695e;--line:#c9d6d1;--muted:#496462;--red:#ae3f21;--blue:#354f91;--green:#d6f2e6}
+body{margin:0;background:var(--paper);font:16px/1.6 system-ui,"Noto Sans CJK TC","Microsoft JhengHei",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+main,header>div{max-width:1140px;margin:auto;padding:0 32px}
+header{background:#113836;color:#fff;padding:18px 0}
+header>div,.line,.field,.legend,nav,button,.row{display:flex;align-items:center;gap:12px}
+header>div,.line,.field,.row{justify-content:space-between}
+b.logo{font:800 22px/1 system-ui;letter-spacing:2px}header span{font-size:14px;color:#c1e4d8}
+h1{font-size:clamp(1.7rem,3.2vw,2.6rem);line-height:1.25;margin:30px 0 10px;letter-spacing:-.02em}
+h2{font-size:1.34rem;line-height:1.45;margin:0}h3{font-size:1rem;margin:14px 0 5px}
+p{margin:6px 0 14px}small,.sub,footer{color:var(--muted);font-size:.91rem}
+nav{margin:22px 0 18px;flex-wrap:wrap;gap:7px}
+button,select{font:inherit;font-size:15px;font-weight:650;color:var(--ink);background:transparent;border:1px solid #a3b8b0;padding:8px 14px;border-radius:8px;cursor:pointer}
+button:hover,select:hover{background:#e0ebe4}button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #156bc0;outline-offset:4px}
+.reset{margin-left:auto;border:0;color:var(--teal);padding:7px 5px}
+.card{background:var(--white);border:1px solid var(--line);padding:23px;border-radius:15px;min-width:0}
+.layout{display:grid;grid-template-columns:345px minmax(0,1fr);gap:16px}
+label{display:block;font-weight:600;font-size:15px;margin:17px 0 4px}
+output{font:700 1rem/1.6 ui-monospace,monospace;color:var(--teal)}
+input[type=range]{width:100%;accent-color:var(--teal);margin:4px 0;cursor:pointer;height:24px}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.stat>div{padding:10px 13px;background:#eff3ef;border-radius:10px}
+.stat b{display:block;font-size:clamp(1.3rem,2.55vw,2.05rem);line-height:1.5;overflow-wrap:anywhere;letter-spacing:-.03em}
+.stat .focus{background:var(--green)}.stat .bad{background:#f9e4d6}
+.loss{color:var(--red)}.gain{color:var(--teal)}
+svg{display:block;width:100%;max-width:760px;height:auto}
+.legend{gap:18px;flex-wrap:wrap;font-size:.86rem;color:var(--muted)}
+.legend i{display:inline-block;vertical-align:middle;width:18px;margin-right:6px;outline:1.5px solid var(--teal)}
+.legend .dash{outline:0;border-top:2px dashed var(--blue)}
+.note{background:#e7eee8;border-radius:9px;padding:14px 16px;margin:12px 0 0;font-size:15px}
+.row{border-top:1px solid #d7dfda;padding:9px 0}.row strong{white-space:nowrap}
+summary{cursor:pointer;font-weight:700;color:var(--teal)}
+details{margin-top:14px}details p{font-size:15px;margin:10px 0}
+footer{margin:18px 0 40px;border-top:1px solid var(--line);padding-top:12px}
+select{display:block;width:100%;margin:7px 0 12px}
+.meter{height:13px;background:#e3eae4;border-radius:2px;overflow:hidden;margin:7px 0 17px}
+.meter div{background:var(--teal);height:100%}.meter .stress{background:var(--blue)}
+.meterpair{border-block-start:1px solid var(--line);padding-top:8px;margin-top:12px}
+.hint{padding-top:14px;border-top:1px solid var(--line);margin-top:12px;font-size:14px;color:var(--muted)}
+@media(max-width:890px){.layout{grid-template-columns:1fr}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}.controls>.hint,.controls>h2,.controls>.sub{grid-column:1/-1}.data-panel{display:block}main,header>div{padding:0 20px}}
+@media(max-width:540px){main,header>div{padding:0 12px}header{padding:15px 0}header span{font-size:12px}h1{margin-top:20px}h2{font-size:1.12rem}nav{gap:5px}button{font-size:14px;padding:8px 9px}.card{padding:15px}.stat{gap:5px;margin-block:13px}.stat>div{padding:9px 6px}.stat b{font-size:clamp(1rem,4.5vw,1.35rem)}.stat small{font-size:12px}.controls{column-gap:14px}.field{flex-wrap:wrap;gap:0 5px}label{font-size:14px}output{font-size:15px}small,.sub{font-size:14px}.legend{font-size:13px;gap:10px}.note{padding:12px}.row{font-size:14px}}
+@media(max-width:380px){.reset{margin-right:auto;margin-left:0}.stat b{font-size:1rem}.controls{display:block}}
+@media print{header,nav,.controls{display:none}.layout{display:block}main{padding:0}.card{break-inside:avoid}}
+</style>
+<header><div><b class="logo">DDQT</b><span>交易研究　/　成本試算</span></div></header>
+<main>
+<h1>每次賺一點，加起來呢？</h1>
+<p class="sub">把持倉、虧損和每次進出的成本算進來。前兩頁可改假設，第三頁是歷史報價統計。</p>
+<noscript>請在瀏覽器允許本機 JavaScript，才能操作試算。</noscript>
+<nav aria-label="選擇試算">
+<button type="button" aria-pressed="true" aria-controls="grid">網格總損益</button>
+<button type="button" aria-pressed="false" aria-controls="fast">剝頭皮</button>
+<button type="button" aria-pressed="false" aria-controls="quotes">黃金點差</button>
+<button type="button" class="reset" id="reset">還原預設</button>
+</nav>
+<section id="grid">
+<div class="layout">
+<div class="card controls" id="gc"><h2>先震盪，接著一路跌</h2><p class="sub">每趟以 99 買 1 單位、100 賣出。再從 100 開始，每跌 1 買 1 單位，最後按末價全部賣出。</p></div>
+<div class="card">
+<h2>配對利潤還剩多少？</h2>
+<div class="stat" aria-live="polite">
+<div><small>配對毛利</small><b id="gp"></b></div>
+<div><small>庫存價差</small><b id="gl"></b></div>
+<div class="focus"><small>退出後淨額</small><b id="gn"></b></div>
+</div>
+<div class="legend"><span><i class="dash"></i>配對毛利</span><span><i></i>退出後淨額</span><span>橫軸為連跌格數</span></div>
+<svg id="gridgraph" viewBox="0 0 600 250" role="img" aria-label="連續跌 0 到 12 格的累計損益"></svg>
+<div class="row"><span>末價 × 未平單位</span><strong id="ginv"></strong></div>
+<div class="row"><span>所有買賣的總成交金額</span><strong id="gvol"></strong></div>
+<div class="row"><span>掛單與退出費合計</span><strong id="gfees"></strong></div>
+<div class="note" id="gtext"></div>
+</div>
+</div>
+<details class="card"><summary>怎麼算？為何跌得愈深，損失愈快？</summary>
+<p>設已配對 R 趟，後來連跌 d 格。持有成本為 99 + 98 + … + (100 − d)，末價為 100 − d。庫存損益為 −d(d − 1) / 2。配對毛利固定為 R。</p>
+<p>假設沒有初始倉、每個限價都完整成交。配對兩邊及續買用掛單費率，清空庫存用退出費率。資金費淨支出可調成負數表示收取。費率 0.02% 與 0.08% 借用 DDQT 第 7 條的研究假設，僅示範記帳。負掛單費表示返佣。</p>
+<p>未納入滑價、槓桿清算、保證金、稅或斷線。單位是合成報價的計價單位，沒有資金報酬率。</p></details>
+</section>
+<section id="fast" hidden>
+<div class="layout">
+<div class="card controls" id="fc"><h2>一趟包含進場和出場</h2><p class="sub">所有損益以最小跳動單位（tick）計。贏、輸都要付一次完整來回成本。</p></div>
+<div class="card"><h2>高勝率能抵銷多少虧損？</h2>
+<div class="stat" aria-live="polite">
+<div><small>每趟毛期望</small><b id="fg"></b></div>
+<div><small>損益兩平勝率</small><b id="fb"></b></div>
+<div class="focus"><small>累計淨期望</small><b id="fn"></b></div></div>
+<div class="legend"><span><i></i>每趟淨期望（tick）</span><span>橫軸為勝率</span></div>
+<svg id="fastgraph" viewBox="0 0 600 250" role="img" aria-label="不同勝率的每趟淨期望值"></svg>
+<div class="row"><span>每趟淨期望</span><strong id="fone"></strong></div>
+<div class="row"><span>整批來回費用與摩擦</span><strong id="ftotal"></strong></div>
+<div class="row"><span>平均每趟可負擔的成本上限</span><strong id="fmax"></strong></div>
+<div class="note" id="ftext"></div>
+</div></div>
+<details class="card"><summary>期望值與實際勝負有什麼差別？</summary>
+<p>勝率 p，平均賺 W 跳，平均虧 L 跳，來回成本 C 跳。每趟淨期望為 pW − (1 − p)L − C，損益兩平勝率為 (L + C) / (W + L)。若結果超過 100%，全贏也無法打平。</p>
+<p>成本要把手續費、點差與滑價放在同一單位。若已用實際成交價算毛損益，不要再扣其中已反映的點差或滑價。期望值沒有預測損益順序，也不包含極端事件和資金不足的風險。</p></details>
+</section>
+<section id="quotes" hidden>
+<div class="layout">
+<div class="card controls data-panel"><h2>XAU/USD 報價</h2>
+<label>觀察年份<select id="year"><option value="all">2023 和 2024 合併</option><option>2023</option><option>2024</option></select></label>
+<label>相隔的秒標籤<select id="h"><option value="1">1 秒</option><option value="5">5 秒</option><option value="30">30 秒</option></select></label>
+<p class="hint">來源為第三方整理、標示來自 Dukascopy 的兩年 92,633,885 筆黃金報價。只用同一 UTC 日、兩端都有更新的秒末筆。實際時間差可比標籤差多或少近一秒。</p>
+</div>
+<div class="card">
+<h2>假設事後完全知道方向</h2>
+<p class="sub">只看兩端能否立刻跨價買賣並留下正價差。分母是報價對，不能解讀為某個策略的勝率。</p>
+<div id="qout" aria-live="polite"></div>
+<p class="note">額外摩擦取兩端中間價各 0.01%。如果費用假設已含點差，就不能直接相加。觀察窗口會重疊，沒有驗證下單延遲、可成交量或能否事前選出這些機會。</p>
+</div></div>
+<details class="card"><summary>判斷條件與限制</summary><p>取「後買一 − 前賣一」和「前買一 − 後賣一」兩者較大值，嚴格大於成本才算。以理想方向算出的正值占比不能用來否定所有選時方法或掛單策略。各年份原始分母和重跑程式見 gpt/研究筆記。</p></details>
+</section>
+<footer>DDQT　·　離線研究工具　·　不連網、不儲存輸入、不下單。合成案例與歷史統計都不能保證未來報酬。</footer>
+</main>
+<script>
+'use strict'
+const byId = id => document.getElementById(id)
+const historical = {"2023":{"1":{"pairs":8297681,"strict":40685,"equal":2696,"strict_plus_1bp_each":2578},"5":{"pairs":7827123,"strict":380521,"equal":19601,"strict_plus_1bp_each":36599},"30":{"pairs":7702788,"strict":2082151,"equal":54092,"strict_plus_1bp_each":504905}},"2024":{"1":{"pairs":12274107,"strict":83965,"equal":4787,"strict_plus_1bp_each":4277},"5":{"pairs":11789175,"strict":694673,"equal":30338,"strict_plus_1bp_each":60949},"30":{"pairs":11673731,"strict":3531784,"equal":75754,"strict_plus_1bp_each":816112}}}
+const sliders = [
+  ['gc','loops','已配對趟數',0,50,1,10,' 趟'],
+  ['gc','depth','連續下跌',0,12,1,5,' 格'],
+  ['gc','maker','每邊掛單費率',-0.005,0.1,0.005,0.02,'%'],
+  ['gc','close','退出費率',0,0.2,0.005,0.08,'%'],
+  ['gc','fund','資金費淨支出',-5,10,0.1,0,''],
+  ['fc','n','交易趟數',10,1000,10,200,' 趟'],
+  ['fc','win','勝率',0,100,1,85,'%'],
+  ['fc','w','平均贏',0.5,10,0.5,1,' 跳'],
+  ['fc','l','平均輸',0.5,20,0.5,4,' 跳'],
+  ['fc','cost','每趟摩擦成本',0,3,0.05,0.4,' 跳']
+]
+const show = (n, digits=3) => (Math.abs(n)<1e-9?0:n).toLocaleString('zh-TW',{maximumFractionDigits:digits})
+const signed = value => (value>1e-9?'+':'')+show(value)
+const val = id => Number(byId(id).value)
+function setText(id,v){byId(id).textContent=v}
+function result(id,v){
+  const node=byId(id)
+  node.textContent=signed(v)
+  node.className=v < -1e-9?'loss':v > 1e-9?'gain':''
+  if(node.parentElement.classList.contains('focus')) node.parentElement.classList.toggle('bad',v < -1e-9)
+}
+for(const [area,id,name,min,max,step,start,unit] of sliders){
+  const box = document.createElement('div')
+  box.innerHTML='<label class="field" for="'+id+'">'+name+'<output id="'+id+'Out" for="'+id+'"></output></label><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+start+'" aria-label="'+name+'">'
+  byId(area).append(box)
+}
+function grid(r,d,maker,exit,fund){
+  const gross=r
+  const buys=d*(199-d)/2
+  const liquidation=d*(100-d)
+  const inventory=liquidation-buys
+  const orders=199*r+buys
+  const fees=(orders*maker+liquidation*exit)/100
+  return {gross,inventory,fees,turnover:orders+liquidation,net:gross+inventory-fees-fund}
+}
+function scalp(n,p,w,l,c){
+  const gross=(p*w-(100-p)*l)/100
+  return {gross,one:gross-c,total:n*(gross-c),be:100*(l+c)/(w+l)}
+}
+function plot(id,points,index,maxX,step,paired=null){
+  const svg=byId(id)
+  const top=Math.max(0,paired??0,...points)
+  const low=Math.min(0,...points)
+  const extent=Math.max(top-low,1)
+  const x=i=>74+i/(points.length-1)*496
+  const y=v=>26+((top-v)/extent)*169
+  const label=(xx,yy,s,anchor='end')=>'<text x="'+xx+'" y="'+yy+'" text-anchor="'+anchor+'" font-size="18" fill="#405956">'+s+'</text>'
+  let out=''
+  for(const v of new Set([low,0,top])){
+    if (v!==0 && Math.abs(y(0)-y(v))<21) continue
+    out+='<path d="M74 '+y(v)+'H570" stroke="'+(v===0?'#7d9890':'#dae2da')+'"/>'
+    out+=label(66,y(v)+6,show(v,2))
+  }
+  for(let i=0;i<=maxX;i+=step) out+=label(x(i),228,i+(maxX===100?'%':''),'middle')
+  if(paired!==null) out+='<path d="M74 '+y(paired)+'H570" stroke="#354f91" stroke-width="3" stroke-dasharray="7 6"/>'
+  const px=x(index),py=y(points[index])
+  out+='<path d="M'+px+' 16V208" stroke="#82988f" stroke-dasharray="3 5" stroke-width="2"/>'
+  out+='<polyline fill="none" stroke="#00695e" stroke-width="4" points="'+points.map((n,i)=>x(i)+','+y(n)).join(' ')+'"/>'
+  out+='<circle cx="'+px+'" cy="'+py+'" r="7" fill="'+(points[index]<-1e-9?'#ae3f21':'#00695e')+'" stroke="white" stroke-width="2"/>'
+  svg.innerHTML=out
+}
+function showGrid(){
+  const r=val('loops'),d=val('depth'),m=val('maker'),e=val('close'),f=val('fund')
+  const g=grid(r,d,m,e,f)
+  result('gp',g.gross)
+  result('gl',g.inventory)
+  result('gn',g.net)
+  setText('ginv',(100-d)+' × '+d+' = '+show((100-d)*d))
+  setText('gvol',show(g.turnover))
+  setText('gfees',show(g.fees,5))
+  const all=Array.from({length:13},(_,i)=>grid(r,i,m,e,f).net)
+  plot('gridgraph',all,d,12,2,r)
+  const first=all.findIndex(n=>n < -1e-9)
+  const msg=first===-1?'在圖示的 0 至 12 格內，淨額沒有轉負。':first===0?'還沒連跌，費用已超過配對毛利。':'在這組假設下，連跌到第 '+first+' 格，退出後淨額首次轉負。'
+  setText('gtext',msg+' 目前庫存價差 '+signed(g.inventory)+'，資金費淨支出 '+show(f)+'。')
+}
+function showFast(){
+  const n=val('n'),p=val('win'),w=val('w'),l=val('l'),c=val('cost')
+  const s=scalp(n,p,w,l,c)
+  result('fg',s.gross)
+  setText('fb',show(s.be,2)+'%')
+  result('fn',s.total)
+  setText('fone',signed(s.one)+' 跳')
+  setText('ftotal',show(c*n)+' 跳')
+  setText('fmax',s.gross < -1e-9?'零成本仍虧損':show(s.gross)+' 跳')
+  plot('fastgraph',Array.from({length:101},(_,i)=>scalp(n,i,w,l,c).one),p,100,20)
+  let verdict=s.be>100?'成本高於平均獲利，即使每趟都贏也會虧損。':
+      s.one < -1e-9?'勝率仍差 '+show(s.be-p,2)+' 個百分點才打平。':
+      s.one > 1e-9?'勝率高出損益兩平點 '+show(p-s.be,2)+' 個百分點。':'在這組假設下剛好打平。'
+  setText('ftext',verdict+' 做 '+show(n)+' 趟，預期毛損益 '+signed(n*s.gross)+' 跳，扣除成本後為 '+signed(s.total)+' 跳。')
+}
+function showQuotes(){
+  const year=byId('year').value,h=byId('h').value
+  const rows=Object.entries(historical).filter(([k])=>year==='all'||year===k).map(([,q])=>q[h])
+  const sum=k=>rows.reduce((n,row)=>n+row[k],0)
+  const n=sum('pairs')
+  let html='<p>相隔 '+h+' 秒，共 <b>'+show(n)+'</b> 組可比較報價。</p>'
+  for (const [k,label] of [['strict','跨價後為正'],['strict_plus_1bp_each','再加額外摩擦後為正']]){
+    const count=sum(k),pct=100*count/n
+    html+='<div class="meterpair"><div class="line"><span>'+label+'</span><b>'+show(pct,3)+'%</b></div><small>'+show(count)+' / '+show(n)+'</small>'
+    html+='<div class="meter"><div style="width:'+pct+'%" class="'+(k==='strict'?'':'stress')+'"></div></div></div>'
+  }
+  byId('qout').innerHTML=html+'<p class="sub">橫條全長是 100%。僅算點差時另有 '+show(sum('equal'))+' 組剛好打平。</p>'
+}
+function refresh(){
+  for(const [,id,,,,,,unit] of sliders){
+    const s=show(val(id))+unit
+    setText(id+'Out',s)
+    byId(id).setAttribute('aria-valuetext',s)
+  }
+  showGrid()
+  showFast()
+  showQuotes()
+}
+const tabs=[...document.querySelectorAll('nav [aria-controls]')]
+for(const b of tabs)b.addEventListener('click',()=>{
+  for(const tab of tabs){
+    tab.setAttribute('aria-pressed',String(tab===b))
+    byId(tab.getAttribute('aria-controls')).hidden=tab!==b
+  }
+})
+byId('reset').addEventListener('click',()=>{
+  for(const [,id,,,,,start] of sliders) byId(id).value=start
+  byId('year').value='all'
+  byId('h').value='1'
+  refresh()
+})
+for(const element of document.querySelectorAll('input,select'))element.addEventListener('input',refresh)
+refresh()
+</script>
+</html>
