@@ -56,19 +56,20 @@ def contracts(tx):
         raise ValueError("日盤同一合約同日有多筆，請先核對資料")
     quotes = day.set_index(["date", "contract_date"])[["open", "close", "volume"]]
     quotes = quotes.apply(pd.to_numeric, errors="coerce").unstack().sort_index()
+    opens, closes, volumes = quotes["open"], quotes["close"], quotes["volume"]
     dates = quotes.index
-    expiry = {symbol: third_wednesday(symbol) for symbol in quotes.volume.columns}
+    expiry = {symbol: third_wednesday(symbol) for symbol in volumes.columns}
     legs = []
     for previous, today, tomorrow in zip(dates, dates[1:], dates[2:]):
-        volume = quotes.volume.loc[previous]
+        volume = volumes.loc[previous].dropna()
         eligible = [k for k, v in volume.items() if v > 0 and expiry[k] > tomorrow]
         if not eligible:
             raise ValueError(f"{today.date()} 無可選的前日合約")
         chosen = min(eligible, key=lambda k: (-volume[k], k))
-        entry = quotes.open.at[today, chosen]
-        exit_price = quotes.open.at[tomorrow, chosen]
-        previous_close = quotes.close.at[previous, chosen]
-        close = quotes.close.at[today, chosen]
+        entry = opens.at[today, chosen]
+        exit_price = opens.at[tomorrow, chosen]
+        previous_close = closes.at[previous, chosen]
+        close = closes.at[today, chosen]
         prices = np.array([entry, exit_price, previous_close, close])
         if not np.isfinite(prices).all() or prices.min() <= 0:
             raise ValueError(f"{today.date()} {chosen} 報價無效，不能用明日報價回頭換標的")
