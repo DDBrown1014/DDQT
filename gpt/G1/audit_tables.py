@@ -97,6 +97,12 @@ def daily_checks():
     passed = daily.loc[mask]
     print("組別", len(daily), "加總的參數席次", daily.參數組數.sum(), "考前通過", len(passed))
     print("各市場通過", passed.groupby("市場").size().to_dict())
+    # 固定交易且新增成本逐日非負時，負平均不會轉正。
+    # 2023–2024 至多 731 筆。原驗證 SR <= 0.5 時，樣本 t < 1，
+    # 即使新增成本集中在最好的一天，也不能提高到 0.5 以上。
+    possible = (daily.學習夏普 >= -0.00005) & (daily.驗證夏普 >= 0.49995)
+    print("倍增成本的必要條件，符合但不保證通過", possible.sum(),
+          "其中原未通過", daily.loc[possible & ~mask, "策略"].tolist())
     print("表列年化截距為正", (passed.贏過大盤每年 > 0).sum(),
           "中位數", passed.贏過大盤每年.median())
     print("表列正截距 t > 1.96")
@@ -151,6 +157,9 @@ def historical_changes():
 def intraday_checks():
     for tf in ["15min", "1h", "4h"]:
         rows = published_pair("M_" + tf)
+        gate = (selection(rows) & (rows.學習淨bp > 0)
+                & (rows.驗證淨bp > 0) & (rows.驗證筆數 >= 100))
+        pd.testing.assert_series_equal(gate, rows.通過, check_names=False)
         print(tf, "組數", len(rows), "各市場", rows.groupby("市場").size().to_dict(),
               "驗證毛 bp 正數", (rows.驗證毛bp > 0).sum(), "考前通過", rows.通過.sum())
         print("考前通過者的已公布結果")
@@ -165,6 +174,8 @@ def intraday_checks():
             print(rows.loc[positive["淨bp"], ["市場", "策略", "學習筆數", "驗證筆數", "考試筆數",
                                             "驗證每筆R"]].to_string(index=False))
             print("等權平均淨 bp", rows[["學習淨bp", "驗證淨bp", "考試淨bp"]].mean().round(4).to_dict())
+            friction = rows.驗證毛bp - rows.驗證淨bp
+            print("驗證每組平均來回成本 bp", friction.groupby(rows.市場).agg(["min", "max"]))
         if tf == "4h":
             candidates = ["纏論 第三類買點", "MACD 交叉＋200 均線", "突破 20 根高點"]
             mask = rows.市場.eq("黃金") & rows.策略.isin(candidates)

@@ -131,7 +131,11 @@ def futures_report(legs, signals, start, delay=1):
         "double": score(doubled, 252),
         "learn": score(net.loc[:"2022"], 252),
         "check": score(net.loc["2023":"2024"], 252),
+        "learn_double": score(doubled.loc[:"2022"], 252),
+        "check_double": score(doubled.loc["2023":"2024"], 252),
         "sides": int(data.sides.sum()),
+        "two_side_days": int(data.sides.eq(2).sum()),
+        "annual_cost": float(data.sides.mean() * FEE * 252),
     }
 
 
@@ -139,7 +143,9 @@ def tx_report(legs):
     moving_average = legs.price.rolling(60).mean()
     trend = (legs.price > moving_average).astype(float)
     hold = pd.Series(1.0, index=legs.index)
+    changes = legs.symbol.ne(legs.symbol.shift()).loc["1999":END]
     return {
+        "rolls_per_year": changes.groupby(changes.index.year).sum().to_dict(),
         "TX_MA60": futures_report(legs, trend, "1999-01-01"),
         "TX_hold": futures_report(legs, hold, "1999-01-01"),
     }

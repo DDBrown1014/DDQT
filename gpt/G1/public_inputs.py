@@ -6,11 +6,13 @@ import json
 from pathlib import Path
 import re
 import tarfile
+from time import sleep
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 import pandas as pd
 
-from recompute import END, contracts, load_finmind, mtx_report, retail_signal
+from recompute import END, FEE, contracts, load_finmind, mtx_report, retail_signal, score, transactions
 
 
 TX = (
@@ -30,6 +32,13 @@ MTX_TOTALS_2024 = (
     "b04703088/TaiwanStkInf/9c2e103580c0d5f1e2b4d7192a8e13320d577dcb/data/futures/mini.csv",
     "461dcf2305b905bd408d2636e7a52f1509c89f2947baadaca826d38b41113aa7",
 )
+MONTHLY_SHA256 = "e32895b667784480eaff484731e174ae25fbf82456f31477b519a9442251450f"
+
+
+def check_archive(path, expected):
+    with path.open("rb") as handle:
+        if hashlib.file_digest(handle, "sha256").hexdigest() != expected:
+            raise ValueError("壓縮檔與本次檢查的快照不同")
 
 
 def verified(source, cache):
@@ -38,8 +47,15 @@ def verified(source, cache):
     if local.exists():
         data = local.read_bytes()
     else:
-        with urlopen("https://raw.githubusercontent.com/" + path, timeout=90) as response:
-            data = response.read()
+        for attempt in range(3):
+            try:
+                with urlopen("https://raw.githubusercontent.com/" + path, timeout=90) as response:
+                    data = response.read()
+                break
+            except HTTPError as exc:
+                if exc.code != 503 or attempt == 2 or exc.headers.get("Retry-After") not in (None, "0"):
+                    raise
+                sleep(2 ** attempt)
     if hashlib.sha256(data).hexdigest() != expected:
         raise ValueError(f"{path} 內容和審查時不同，停止使用")
     if not local.exists():
@@ -75,6 +91,7 @@ def save_json(folder, name, rows):
 
 def check_monthly_only(root, archive):
     # 這個公開來源只收月契約。獨立列出誤差，不能存成題二的完整輸入。
+    check_archive(archive, MONTHLY_SHA256)
     monthly = []
     with tarfile.open(archive, mode="r|gz") as source:
         for file in source:
@@ -103,6 +120,12 @@ def check_monthly_only(root, archive):
     monthly_signal = retail_signal(raw, firms).loc[all_signal.index]
     print("2024 年訊號方向不同", monthly_signal.ne(all_signal).sum(), "/", len(all_signal))
     legs = contracts(load_finmind(root, "TaiwanFuturesDaily_data_id_TX"))
+    for label, signal in [("2024 全合約", all_signal), ("2024 只用月契約", monthly_signal)]:
+        target = signal.reindex(legs.index).shift(1).fillna(0.0)
+        book = transactions(legs, target).loc[all_signal.index[0]:]
+        for multiplier in (1, 2):
+            net = book.gross - FEE * multiplier * book.sides
+            print(label, multiplier, "倍成本", score(net, 252), "單邊次數", int(book.sides.sum()))
     print("僅月契約、僅 2020–2024 的診斷，與完整答案分開")
     print(json.dumps(mtx_report(legs, raw, firms), indent=2, allow_nan=False))
 

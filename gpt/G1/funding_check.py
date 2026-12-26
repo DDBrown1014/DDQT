@@ -8,10 +8,11 @@ import tarfile
 import numpy as np
 import pandas as pd
 
-from public_inputs import verified
+from public_inputs import check_archive, verified
 
 
 DATA = "PietroC21/Crypto-PerpetualFutures/a07294730ca656b14771ecd46701b2dc69e8df30/data"
+ARCHIVE_SHA256 = "2f61662c367c4a8e2035c290e3473b03615865ea2328b8f03a5f041f22192cfa"
 RATES = {
     "BTC": "068bc0faa64581ee200c1cb1c5cb809f55d74af7698576f039690541bdd70774",
     "ETH": "a34b7e63a3ed182eddfa40706bd79654e23c379dfd3bcc9f1e867fe3234d97e2",
@@ -89,6 +90,8 @@ if __name__ == "__main__":
     parser.add_argument("cache", type=Path)
     parser.add_argument("--archive", type=Path, help="可另提供 Backtest f40c579 的 tar.gz 核對")
     args = parser.parse_args()
+    if args.archive:
+        check_archive(args.archive, ARCHIVE_SHA256)
     for symbol in RATES:
         series = rates(args.cache, symbol)
         if args.archive:
