@@ -33,4 +33,15 @@ const single=run("exportText([1])"),both=run("exportText([1,32])");
 assert.ok(single.includes(urls[1])&&single.includes("·甲")&&!single.includes("·乙"));
 assert.ok(both.includes(urls[32])&&both.includes("·乙")&&both.startsWith(single));
 assert.ok(html.includes("connect-src 'none'"));
-console.log("33 unique links, 5 timing formats and both export scopes verified.");
+const template = read("影片分工.md").split("# DDQT 影片總表")[1].split("```")[0];
+const rows = template.split("\n").filter(line=>/^\| \d{2} \|/.test(line));
+const notes = Array.from(read("README.md").matchAll(/\]\(([^)]+\.md)\) \| \[YouTube\]/g), m=>m[1]);
+assert.equal(rows.length,33);
+assert.equal(new Set(notes).size,33);
+for(const [i, row] of rows.entries()){
+    const n=String(i+1).padStart(2,"0"), id=urls[i].split("v=")[1];
+    const cells=row.split("|").slice(1,-1).map(x=>x.trim());
+    assert.deepEqual(cells,[n,"`"+id+"`","未知","未處理","—","—","["+n+"]("+notes[i]+")","—"]);
+    assert.ok(read(notes[i]).includes(urls[i]));
+}
+console.log("33 unique links, batch summaries, 5 timing formats and both export scopes verified.");
