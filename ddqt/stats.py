@@ -45,3 +45,10 @@ def boot(r, lev=1., years=3, n=4000, block=20, ruin=-.8, ann=252, seed=7):
     i = (rng.integers(0, len(x) - block, (n, k))[:, :, None] + np.arange(block)).reshape(n, -1)[:, :L]
     c = np.cumprod(np.maximum(1 + x[i], 0), 1); pk = np.maximum(np.maximum.accumulate(c, 1), 1); dd = (c / pk - 1).min(1); m = c[:, -1] ** (1 / (years * 12)) - 1
     return dict(m_med=float(np.median(m)), m_p10=float(np.quantile(m, .1)), p_ge10=float((m >= .10).mean()), p_loss=float((c[:, -1] < 1).mean()), dd_med=float(np.median(dd)), p_ruin=float((dd <= ruin).mean()))
+
+def alpha(r, b, ann):   # 扣掉「大盤漲所以跟著漲」之後，每年還多賺多少，和 t 值（Newey-West 10 天）
+    d = pd.concat([r, b], axis=1).dropna()
+    if len(d) < 100: return np.nan, np.nan
+    X = np.column_stack([np.ones(len(d)), d.iloc[:, 1]]); y = d.iloc[:, 0].to_numpy(); q = np.linalg.inv(X.T @ X); c = q @ X.T @ y; u = (y - X @ c)[:, None] * X; S = u.T @ u
+    for l in range(1, 11): g = u[l:].T @ u[:-l]; S += (1 - l / 11) * (g + g.T)
+    return c[0] * ann, c[0] / np.sqrt((q @ S @ q)[0, 0])
