@@ -25,6 +25,7 @@ go('對照：樣本全部平均買', V.notna().astype(float).where(V.notna()), 1
 for k, x in X.items():
     for f in (.1, .2, .3): go(f'{k} 前{f:.0%}', x, f)
 H.save()
+if '--只算部位' in sys.argv: sys.exit()   # 紙上交易只要部位，資料也只有三年半，不夠判定
 # 判定：每個因子用三種檔數的平均，標準和 final.py 一樣。另外看有沒有贏過「同一批股票全部平均買」，沒贏就只是跟著大盤漲
 from ddqt import stats
 EXAM = '--exam' in sys.argv; D = pd.DataFrame(H.rets); b = D['對照：樣本全部平均買']; out = []
