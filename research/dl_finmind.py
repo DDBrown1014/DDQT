@@ -1,6 +1,6 @@
-"""用 FinMind 免費次數補資料，每小時不超過 280 次；被拒絕就停下來等，不換位址。用法：python dl_finmind.py <資料夾> <工作清單：dataset,代號,開始日>"""
-import json, sys, time, pathlib, urllib.request, urllib.error
-OUT = pathlib.Path(sys.argv[1]); jobs = [l.split(',') for l in pathlib.Path(sys.argv[2]).read_text().split()]
+"""用 FinMind 免費次數補資料，每小時不超過 280 次（自己的帳號上限是 600 次，可以設 FINMIND_LIMIT=560）；被拒絕就停下來等，不換位址。用法：python dl_finmind.py <資料夾> <工作清單：dataset,代號,開始日>"""
+import json, os, sys, time, pathlib, urllib.request, urllib.error
+LIMIT = int(os.environ.get('FINMIND_LIMIT', 280)); OUT = pathlib.Path(sys.argv[1]); jobs = [l.split(',') for l in pathlib.Path(sys.argv[2]).read_text().split()]
 used = [time.time()] * 12
 for ds, sid, st in jobs:
     f = OUT / ds / f'{sid}.json'
@@ -8,7 +8,7 @@ for ds, sid, st in jobs:
     f.parent.mkdir(parents=True, exist_ok=True)
     while True:
         used = [t for t in used if t > time.time() - 3600]
-        if len(used) >= 280: time.sleep(20); continue
+        if len(used) >= LIMIT: time.sleep(20); continue
         used.append(time.time())
         try:
             f.write_bytes(urllib.request.urlopen(f'https://api.finmindtrade.com/api/v4/data?dataset={ds}&data_id={sid}&start_date={st}', timeout=60).read()); break
