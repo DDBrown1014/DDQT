@@ -8,7 +8,7 @@ P = [(th, h) for th in (-.01, -.015, -.02) for h in (1, 2, 3)]
 
 def drop(idx):
     """每個開盤日看得到的：上次開盤到這次開盤之間，標普 500 一共漲跌多少（美股日期要比當地早一天以上）"""
-    j = sp.index.searchsorted(idx - pd.Timedelta(days=1), side='right') - 1; c = np.where(j >= 0, sp.to_numpy()[np.maximum(j, 0)], np.nan); return np.r_[np.nan, c[1:] / c[:-1] - 1]
+    j = sp.index.searchsorted(idx - pd.Timedelta(days=1), side='right') - 1; c = np.where(j >= 0, sp.to_numpy()[np.maximum(j, 0)], np.nan); u = np.r_[np.nan, c[1:] / c[:-1] - 1]; u[np.r_[False, np.diff(idx) > np.timedelta64(12, 'D')]] = np.nan; return u
 
 def hold(u, th, h):
     """跌破門檻的那天開盤買，抱 h 個開盤到開盤。抱著時又大跌就重新算"""
@@ -17,7 +17,7 @@ def hold(u, th, h):
 def book(idx): u = drop(idx); return pd.DataFrame({f'跌{-th:.1%} 抱{h}天': hold(u, th, h) for th, h in P}, idx)
 
 def etf(k):
-    g = E[E.sym == k].drop_duplicates('date').set_index('date').sort_index(); g = g[(g.open > 0) & (g.close > 0)]; o = g.open * g.adj / g.close; return g, (o.shift(-1) / o - 1)
+    g = E[E.sym == k].drop_duplicates('date').set_index('date').sort_index(); g = g[(g.open > 0) & (g.close > 0) & (g.volume > 0)]; o = g.open * g.adj / g.close; w = pd.Series(g.index, g.index); return g, (o.shift(-1) / o - 1).where((w.shift(-1) - w).dt.days <= 12)   # 沒成交的日子拿掉，中間缺超過 12 天的不算
 
 def nw(z, l=10): z = z.dropna(); u = (z - z.mean()).to_numpy(); s = (u @ u + 2 * sum((1 - k / (l + 1)) * (u[k:] @ u[:-k]) for k in range(1, l + 1))) / len(z); return z.mean() / (s / len(z)) ** .5
 
