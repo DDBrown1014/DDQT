@@ -17,7 +17,7 @@ def hold(u, th, h):
 def book(idx): u = drop(idx); return pd.DataFrame({f'跌{-th:.1%} 抱{h}天': hold(u, th, h) for th, h in P}, idx)
 
 def etf(k):
-    g = E[E.sym == k].drop_duplicates('date').set_index('date').sort_index(); g = g[(g.open > 0) & (g.close > 0) & (g.volume > 0)]; o = g.open * g.adj / g.close; w = pd.Series(g.index, g.index); return g, (o.shift(-1) / o - 1).where((w.shift(-1) - w).dt.days <= 12)   # 沒成交的日子拿掉，中間缺超過 12 天的不算
+    g = E[E.sym == k].drop_duplicates('date').set_index('date').sort_index(); g = g[(g.open > 0) & (g.close > 0) & (g.volume > 0)]; o = g.open; w = pd.Series(g.index, g.index); return g, (o.shift(-1) / o - 1).where((w.shift(-1) - w).dt.days <= 12)   # 不用還原權息的價格：Yahoo 的 1321.T 在 2015 年以前是負數。沒成交的日子拿掉，中間缺超過 12 天的不算
 
 def nw(z, l=10): z = z.dropna(); u = (z - z.mean()).to_numpy(); s = (u @ u + 2 * sum((1 - k / (l + 1)) * (u[k:] @ u[:-k]) for k in range(1, l + 1))) / len(z); return z.mean() / (s / len(z)) ** .5
 
