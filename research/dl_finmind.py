@@ -14,6 +14,7 @@ for ds, sid, st in jobs:
             f.write_bytes(urllib.request.urlopen(f'https://api.finmindtrade.com/api/v4/data?dataset={ds}&data_id={sid}&start_date={st}', timeout=60).read()); break
         except urllib.error.HTTPError as e:
             print(ds, sid, e.code, flush=True)
+            if e.code in (400, 401) and b'oken' in e.read(): sys.exit('金鑰失效，已停止。換好金鑰再重跑，抓過的不會重抓')
             if e.code in (402, 403, 429): time.sleep(900)
             else: break
         except Exception as e: print(ds, sid, e, flush=True); time.sleep(5)
