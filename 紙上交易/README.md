@@ -8,7 +8,7 @@
 
 ## 每天怎麼跑
 
-**GitHub 每個交易日早上自動跑**（`.github/workflows/paper.yml`），排在台灣時間 05:41、06:27、07:13，做過的會自動跳過。跑完會自動提交，git 的時間就是「開盤前就決定好了」的證據。要看有沒有成功，到專案的 [Actions](https://github.com/DDBrown1014/DDQT/actions/workflows/paper.yml)。
+**GitHub 每個交易日早上自動跑**（`.github/workflows/paper.yml`），從台灣時間 01:11 到 07:41 每半小時排一次，因為 GitHub 的排程可能晚好幾個小時。美股還沒收盤就到的、已經做過的，會自動結束。跑完會自動提交，git 的時間就是「開盤前就決定好了」的證據。要看有沒有成功，到專案的 [Actions](https://github.com/DDBrown1014/DDQT/actions/workflows/paper.yml)。
 
 自己手動跑也可以，要在 05:30 到 08:30 之間：美股已經收盤，台股還沒開。大約 2 分鐘，會用掉 FinMind 2 次。
 
@@ -28,6 +28,8 @@ python research/paper_daily.py /path/to/data
 | 情況 | 處理 |
 |---|---|
 | 資料少一天，或少一個必要的標的 | 停下來，什麼都不寫。晚一點再跑 |
+| Yahoo 還沒有加權指數的收盤 | 用證交所開放資料補，要和前一天接得起來 |
+| 美股還沒收盤 | 不決定台股 |
 | 某天沒跑 | 那天不換股，只算漲跌，帳本會註明 |
 | 開盤就漲停 | 買不到，留現金 |
 | 盤中執行 | 不做決定，因為資料不完整 |

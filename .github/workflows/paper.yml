@@ -1,5 +1,6 @@
 # 每個交易日早上（台灣時間）跑一次紙上交易，把決定和帳本存回這個專案。只用假的錢記帳，不會下單，沒有任何金鑰，也不使用 AI。
-# 美股收盤後、台股開盤前才有完整資料，所以是台灣 05:30 到 08:30。GitHub 的排程常晚半小時以上，所以排三次，做過的會自動跳過。
+# 美股收盤後、台股開盤前才有完整資料，所以要在台灣 05:30 到 08:30 之間跑。GitHub 的排程會晚，2026/12/28 三次都晚了 3.5 到 4 小時，
+# 所以從 01:11 起每半小時排一次：太早到的、做過的，程式會自己結束，不下載。
 name: 紙上交易
 on:
   workflow_dispatch:
@@ -7,9 +8,7 @@ on:
     branches: [main]
     paths: ['.github/workflows/paper.yml', 'research/paper_daily.py', 'ddqt/paper.py', 'requirements.txt']   # 改到程式時試跑一次，只檢查不記帳
   schedule:
-    - cron: '41 21 * * 0-5'   # 台灣隔天 05:41
-    - cron: '27 22 * * 0-5'   # 台灣隔天 06:27
-    - cron: '13 23 * * 0-5'   # 台灣隔天 07:13
+    - cron: '11,41 17-23 * * 0-5'   # 台灣隔天 01:11 到 07:41
 permissions:
   contents: write
 concurrency:
