@@ -12,7 +12,7 @@ def play(o, h, l, c, e, stop, tgt, hold, b):
     n = len(e); G = np.zeros(n); X = np.zeros(n, np.int64); W = np.zeros(n, np.int64)
     for i in range(n):
         s, p = e[i], o[min(e[i], len(o) - 1)]
-        if s >= b[i] or not stop[i] < p < tgt[i]: continue
+        if s >= b[i] or not stop[i] + abs(p) * 1e-9 < p < tgt[i]: continue   # 開盤剛好等於停損價也不買；小數誤差會讓它看起來高一點點
         j = min(s + hold, b[i]) - 1; x = c[j]; w = 3
         for k in range(s, j + 1):
             if l[k] <= stop[i]: x, j, w = min(stop[i], o[k]), k, 1; break
