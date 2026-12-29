@@ -2,65 +2,72 @@
 
 [Windows 操作教學](Windows操作教學.md)　｜　[本機課表，下載 HTML 後用 Chrome 開啟](本機課表.html)
 
-2026/12/26 UTC，依收到的課表原順序編號，32 個不同的 YouTube 影片編號，另有合約網格 1 支。**已取得影片或字幕 0 支，待核對 33 支。** 題名來自課表或分享預覽，未經 YouTube 確認。另一則 Threads 分享也未取得內文或影音。
+2026/12/29 更新。依原課表查核 32 堂課和 1 支補充影片，片長合計 **34 小時 34 分 13 秒**。**完整 31 支，部分 2 支，看不到 0 支。** 點課名可查看講者明說的規則、操作示範、查核者推論與待核問題。點 YouTube 可開啟原片。
 
-## 查核說明
+## 重播後仍待核的時段
 
-這台雲端電腦測試 YouTube 第一堂和補充課程時，代理伺服器在建立連線時回覆 403。短網址和完整網址都連不上。其餘同網域連結只核對編號與格式，未逐一打到網站。沒有證據判斷個別影片是公開、私人、已移除，或有無字幕。Threads 分享、Bilibili 首頁及網格原理影片（BV1Jg4y1v7vr）也在連線階段受阻。
+| 序號 | 原片定位 | 可確認的內容與限制 |
+|---|---|---|
+| [12](12-纏論解密傳奇的交易智慧.md) | [46:24–46:45](https://www.youtube.com/watch?v=iAkmPDpns4A&t=2784s) | 週線圖可見，約 21 秒無語音。另在 50:13–50:32，第二類賣點的口述比例與圖上 0.618 有出入。 |
+| [30](30-第二類買點的定義.md) | [31:02–31:38](https://www.youtube.com/watch?v=xU0jgUyCWz4&t=1862s)、[34:52–36:20](https://www.youtube.com/watch?v=xU0jgUyCWz4&t=2092s)、[40:15–40:43](https://www.youtube.com/watch?v=xU0jgUyCWz4&t=2415s)、[42:24–42:39](https://www.youtube.com/watch?v=xU0jgUyCWz4&t=2544s)、[46:33–47:06](https://www.youtube.com/watch?v=xU0jgUyCWz4&t=2793s)、[47:31–49:04](https://www.youtube.com/watch?v=xU0jgUyCWz4&t=2851s) | 區間內有斷續講話、試音或圖表載入。約 40:15 談停損時斷句，最後一段幾乎無聲。無法從畫面補出缺失的語句。 |
 
-恢復連線後按順序查核，只有字幕就註明字幕。依[範本](00-範本.md)分別附上進場、出場、停損、停利和不交易的時間點。只看得到標題時停在來源欄，不能把 [DDQT 既有規則](../../docs/06-黃金美元15分鐘.md)當成講者原話。
+## 怎麼讀這份總表
 
-補充的合約網格還要查範圍、格數、槓桿、出界、是否續補資金和總盈虧，逐條對照 [N 家族](../../docs/07-網格和多市場順勢.md)。另有[課表主題的外部教材對照](../研究筆記/課表對照.md)及[網格和執行成本研究](../研究筆記/網格與執行.md)，兩者均與原片分開。
+- **完整**表示從片頭播放到片尾，以本機 SenseVoice 分段辨識語音，抽看各段圖表，沒有已知未查的時段。未逐幀檢查，個別數字或詞句仍可能待核。**部分**表示已播放到片尾，但重播後仍有整段語音無法確認。**看不到**表示無法取得可查核的影片內容。
+- 時間碼以 Chrome 播放器為準，可能相差數秒。第 01 堂保留 00:00–02:00 的查核，從 02:00 接續。第 04 堂網頁題名不同，片頭與課表主題相符。表內序號為全課表順序，堂次則沿用各階段的編號。
+- 依[範本](00-範本.md)列出進場、停損、停利、退出、不交易及風險。可辨識內容沒有說明的條件標「未提及」，聽不清或說法相衝則標「待核」。示範單與講者自述的績效均未獨立驗證。未下單或回測。
+- [合約網格](補充-合約網格.md)分列範圍、格數、槓桿、出界、補資金及總盈虧，並與 [N 家族](../../docs/07-網格和多市場順勢.md) 對照。片中兩張盈虧畫面分屬不同交易，均未提供最終結算。
+- 本次只查課表中的 YouTube 影片。Threads、Bilibili 不列入統計。[DDQT 既有規則](../../docs/06-黃金美元15分鐘.md)、[外部教材對照](../研究筆記/課表對照.md)和[網格與執行成本研究](../研究筆記/網格與執行.md)另列供查閱。
 
 ## 初階（5 堂）
 
-| 堂次 | 課程紀錄 | 連結 | 取得內容 |
-|---|---|---|---|
-| 01 | [支撐壓力應用回放](01-支撐壓力應用回放.md) | [YouTube](https://www.youtube.com/watch?v=jk88DK1r_6M) | 看不到 |
-| 02 | [趨勢線搭配123法則](02-趨勢線搭配123法則.md) | [YouTube](https://www.youtube.com/watch?v=Zmg0m6tfuZQ) | 看不到 |
-| 03 | [斐波那契回撤/擴展](03-斐波那契回撤與擴展.md) | [YouTube](https://www.youtube.com/watch?v=_Zx84js4OGo) | 看不到 |
-| 04 | [指標基礎教學使用](04-指標基礎教學使用.md) | [YouTube](https://www.youtube.com/watch?v=uhEJArgiPHo) | 看不到 |
-| 05 | [倉位管理與風險控管重要性](05-倉位管理與風險控管重要性.md) | [YouTube](https://www.youtube.com/watch?v=xNV0D-6wjnc) | 看不到 |
+| 序號 | 堂次 | 課程紀錄 | 連結 | 片長 | 播放範圍 | 狀態 | 查核焦點 |
+|---|---|---|---|---|---|---|---|
+| 01 | 01 | [支撐壓力應用回放](01-支撐壓力應用回放.md) | [YouTube](https://www.youtube.com/watch?v=jk88DK1r_6M) | 42:17 | 00:00–42:17 | 完整 | 大週期定位與小週期進場 |
+| 02 | 02 | [趨勢線搭配123法則](02-趨勢線搭配123法則.md) | [YouTube](https://www.youtube.com/watch?v=Zmg0m6tfuZQ) | 55:36 | 00:00–55:36 | 完整 | 破線、轉折、破前高低與回踩 |
+| 03 | 03 | [斐波那契回撤/擴展](03-斐波那契回撤與擴展.md) | [YouTube](https://www.youtube.com/watch?v=_Zx84js4OGo) | 57:43 | 00:00–57:43 | 完整 | 回撤區、延伸目標與失敗案例 |
+| 04 | 04 | [指標基礎教學使用](04-指標基礎教學使用.md) | [YouTube](https://www.youtube.com/watch?v=uhEJArgiPHo) | 52:37 | 00:00–52:37 | 完整 | K 棒與固定範圍成交量分布 |
+| 05 | 05 | [倉位管理與風險控管重要性](05-倉位管理與風險控管重要性.md) | [YouTube](https://www.youtube.com/watch?v=xNV0D-6wjnc) | 57:25 | 00:00–57:25 | 完整 | 保證金占比與單筆損失上限 |
 
 ## 中階（6 堂）
 
-| 堂次 | 課程紀錄 | 連結 | 取得內容 |
-|---|---|---|---|
-| 01 | [布林帶短單策略教學與應用](06-布林帶短單策略教學與應用.md) | [YouTube](https://www.youtube.com/watch?v=GuFhZAPBN_8) | 看不到 |
-| 02 | [常見型態介紹(初階)](07-常見型態介紹（初階）.md) | [YouTube](https://www.youtube.com/watch?v=qL_srzX0UkE) | 看不到 |
-| 03 | [常見型態應用(進階)](08-常見型態應用（進階）.md) | [YouTube](https://www.youtube.com/watch?v=Sts-pwQA7BY) | 看不到 |
-| 04 | [MA移動平均基本應用](09-MA移動平均基本應用.md) | [YouTube](https://www.youtube.com/watch?v=1ApbkLKQmoM) | 看不到 |
-| 05 | [和諧型態的教學應用](10-和諧型態的教學應用.md) | [YouTube](https://www.youtube.com/watch?v=ly1KSsU3DuE) | 看不到 |
-| 06 | [和諧型態進階用法](11-和諧型態進階用法.md) | [YouTube](https://www.youtube.com/watch?v=cbILmmm3rWY) | 看不到 |
+| 序號 | 堂次 | 課程紀錄 | 連結 | 片長 | 播放範圍 | 狀態 | 查核焦點 |
+|---|---|---|---|---|---|---|---|
+| 06 | 01 | [布林帶短單策略教學與應用](06-布林帶短單策略教學與應用.md) | [YouTube](https://www.youtube.com/watch?v=GuFhZAPBN_8) | 1:00:52 | 00:00–1:00:52 | 完整 | 帶外收盤與 KDJ 回轉 |
+| 07 | 02 | [常見型態介紹(初階)](07-常見型態介紹（初階）.md) | [YouTube](https://www.youtube.com/watch?v=qL_srzX0UkE) | 58:18 | 00:00–58:18 | 完整 | 頸線突破與回測進場 |
+| 08 | 03 | [常見型態應用(進階)](08-常見型態應用（進階）.md) | [YouTube](https://www.youtube.com/watch?v=Sts-pwQA7BY) | 59:50 | 00:00–59:50 | 完整 | 反轉、整理與量幅 |
+| 09 | 04 | [MA移動平均基本應用](09-MA移動平均基本應用.md) | [YouTube](https://www.youtube.com/watch?v=1ApbkLKQmoM) | 1:18:55 | 00:00–1:18:55 | 完整 | 均線方向、交叉與收盤確認 |
+| 10 | 05 | [和諧型態的教學應用](10-和諧型態的教學應用.md) | [YouTube](https://www.youtube.com/watch?v=ly1KSsU3DuE) | 1:37:42 | 00:00–1:37:42 | 完整 | D 區、停損與型態失效 |
+| 11 | 06 | [和諧型態進階用法](11-和諧型態進階用法.md) | [YouTube](https://www.youtube.com/watch?v=cbILmmm3rWY) | 1:23:49 | 00:00–1:23:49 | 完整 | 預估反轉區與分段目標 |
 
 ## 高階（21 堂）
 
-| 堂次 | 課程紀錄 | 連結 | 取得內容 |
-|---|---|---|---|
-| 01 | [纏論解密 傳奇的交易智慧](12-纏論解密傳奇的交易智慧.md) | [YouTube](https://www.youtube.com/watch?v=iAkmPDpns4A) | 看不到 |
-| 02 | [指標之王與最佳搭檔的完美搭配](13-指標之王與最佳搭檔的完美搭配.md) | [YouTube](https://www.youtube.com/watch?v=gCj_SDtU-1I) | 看不到 |
-| 03 | [指標之王課程Q&A](14-指標之王課程Q與A.md) | [YouTube](https://www.youtube.com/watch?v=6k3OSGFI9Xc) | 看不到 |
-| 04 | [盤面分析](15-盤面分析.md) | [YouTube](https://www.youtube.com/watch?v=Ew1cLueshDg) | 看不到 |
-| 05 | [頂分型概念(上)](16-頂分型概念（上）.md) | [YouTube](https://www.youtube.com/watch?v=ys_l7_a93CA) | 看不到 |
-| 06 | [頂分型概念(下)](17-頂分型概念（下）.md) | [YouTube](https://www.youtube.com/watch?v=M01Cucx9NPk) | 看不到 |
-| 07 | [筆的定義(上)](18-筆的定義（上）.md) | [YouTube](https://www.youtube.com/watch?v=qRU0jxMm8Hc) | 看不到 |
-| 08 | [筆的定義(下)](19-筆的定義（下）.md) | [YouTube](https://www.youtube.com/watch?v=jGGEFdJ2ZbQ) | 看不到 |
-| 09 | [什麼是線段 如何終結(上)](20-什麼是線段如何終結（上）.md) | [YouTube](https://www.youtube.com/watch?v=3yGUrhl3wus) | 看不到 |
-| 10 | [什麼是線段 如何終結(下)](21-什麼是線段如何終結（下）.md) | [YouTube](https://www.youtube.com/watch?v=zHY4POzup8A) | 看不到 |
-| 11 | [中樞的定義(上)](22-中樞的定義（上）.md) | [YouTube](https://www.youtube.com/watch?v=QjkiWB3CDl0) | 看不到 |
-| 12 | [中樞的定義(下)](23-中樞的定義（下）.md) | [YouTube](https://www.youtube.com/watch?v=APFpo2b1ffM) | 看不到 |
-| 13 | [背離&第一類買點(上)](24-背離與第一類買點（上）.md) | [YouTube](https://www.youtube.com/watch?v=cpv6rY458fI) | 看不到 |
-| 14 | [背離&第一類買點(下)](25-背離與第一類買點（下）.md) | [YouTube](https://www.youtube.com/watch?v=V3CdOOIcPvo) | 看不到 |
-| 15 | [走勢完全分類&第一類買點補全(上)](26-走勢完全分類與第一類買點補全（上）.md) | [YouTube](https://www.youtube.com/watch?v=S43SdMtx07g) | 看不到 |
-| 16 | [走勢完全分類&第一類買點補全(下)](27-走勢完全分類與第一類買點補全（下）.md) | [YouTube](https://www.youtube.com/watch?v=Rj1zT4G1DS8) | 看不到 |
-| 17 | [走勢下跌終結的所有可能](28-走勢下跌終結的所有可能.md) | [YouTube](https://www.youtube.com/watch?v=ZgcU766GbYQ) | 看不到 |
-| 18 | [走勢終完美&級別的進階理解](29-走勢終完美與級別的進階理解.md) | [YouTube](https://www.youtube.com/watch?v=OnkNF_dVpQQ) | 看不到 |
-| 19 | [第二類買點的定義](30-第二類買點的定義.md) | [YouTube](https://www.youtube.com/watch?v=xU0jgUyCWz4) | 看不到 |
-| 20 | [第二類買點實戰&交易系統精進](31-第二類買點實戰與交易系統精進.md) | [YouTube](https://www.youtube.com/watch?v=QpFjslgi_Xw) | 看不到 |
-| 21 | [第三類買點](32-第三類買點.md) | [YouTube](https://www.youtube.com/watch?v=nkSNa4t4CjI) | 看不到 |
+| 序號 | 堂次 | 課程紀錄 | 連結 | 片長 | 播放範圍 | 狀態 | 查核焦點 |
+|---|---|---|---|---|---|---|---|
+| 12 | 01 | [纏論解密 傳奇的交易智慧](12-纏論解密傳奇的交易智慧.md) | [YouTube](https://www.youtube.com/watch?v=iAkmPDpns4A) | 57:33 | 00:00–57:33 | 部分 | 中樞、背離及三類買賣點 |
+| 13 | 02 | [指標之王與最佳搭檔的完美搭配](13-指標之王與最佳搭檔的完美搭配.md) | [YouTube](https://www.youtube.com/watch?v=gCj_SDtU-1I) | 44:42 | 00:00–44:42 | 完整 | 同級別 MACD 與 RSI |
+| 14 | 03 | [指標之王課程Q&A](14-指標之王課程Q與A.md) | [YouTube](https://www.youtube.com/watch?v=6k3OSGFI9Xc) | 1:03:10 | 00:00–1:03:10 | 完整 | 跨級別買點與回撤失守 |
+| 15 | 04 | [盤面分析](15-盤面分析.md) | [YouTube](https://www.youtube.com/watch?v=Ew1cLueshDg) | 1:03:10 | 00:00–1:03:10 | 完整 | BTC 通道與箱體的兩種畫法 |
+| 16 | 05 | [頂分型概念(上)](16-頂分型概念（上）.md) | [YouTube](https://www.youtube.com/watch?v=ys_l7_a93CA) | 58:37 | 00:00–58:37 | 完整 | 價格從哪側接近中樞下沿 |
+| 17 | 06 | [頂分型概念(下)](17-頂分型概念（下）.md) | [YouTube](https://www.youtube.com/watch?v=M01Cucx9NPk) | 1:04:31 | 00:00–1:04:31 | 完整 | 陰陽線順序與分型確認 |
+| 18 | 07 | [筆的定義(上)](18-筆的定義（上）.md) | [YouTube](https://www.youtube.com/watch?v=qRU0jxMm8Hc) | 1:02:41 | 00:00–1:02:41 | 完整 | 分型端點與小週期結構 |
+| 19 | 08 | [筆的定義(下)](19-筆的定義（下）.md) | [YouTube](https://www.youtube.com/watch?v=jGGEFdJ2ZbQ) | 1:00:37 | 00:00–1:00:37 | 完整 | 舊中樞位置與新中樞確認 |
+| 20 | 09 | [什麼是線段 如何終結(上)](20-什麼是線段如何終結（上）.md) | [YouTube](https://www.youtube.com/watch?v=3yGUrhl3wus) | 1:03:11 | 00:00–1:03:11 | 完整 | 線段的最少筆數與級別 |
+| 21 | 10 | [什麼是線段 如何終結(下)](21-什麼是線段如何終結（下）.md) | [YouTube](https://www.youtube.com/watch?v=zHY4POzup8A) | 1:04:26 | 00:00–1:04:26 | 完整 | 回調級別與底分型能否守住 |
+| 22 | 11 | [中樞的定義(上)](22-中樞的定義（上）.md) | [YouTube](https://www.youtube.com/watch?v=QjkiWB3CDl0) | 1:02:20 | 00:00–1:02:20 | 完整 | 三筆共同覆蓋的價格區間 |
+| 23 | 12 | [中樞的定義(下)](23-中樞的定義（下）.md) | [YouTube](https://www.youtube.com/watch?v=APFpo2b1ffM) | 1:07:56 | 00:00–1:07:56 | 完整 | 多個中樞與趨勢延續 |
+| 24 | 13 | [背離&第一類買點(上)](24-背離與第一類買點（上）.md) | [YouTube](https://www.youtube.com/watch?v=cpv6rY458fI) | 1:11:49 | 00:00–1:11:49 | 完整 | 頂背離後停利與反手的差別 |
+| 25 | 14 | [背離&第一類買點(下)](25-背離與第一類買點（下）.md) | [YouTube](https://www.youtube.com/watch?v=V3CdOOIcPvo) | 1:01:43 | 00:00–1:01:43 | 完整 | 三種背離及新低後能否收回 |
+| 26 | 15 | [走勢完全分類&第一類買點補全(上)](26-走勢完全分類與第一類買點補全（上）.md) | [YouTube](https://www.youtube.com/watch?v=S43SdMtx07g) | 1:06:33 | 00:00–1:06:33 | 完整 | 一買失效的三種路徑 |
+| 27 | 16 | [走勢完全分類&第一類買點補全(下)](27-走勢完全分類與第一類買點補全（下）.md) | [YouTube](https://www.youtube.com/watch?v=Rj1zT4G1DS8) | 1:10:19 | 00:00–1:10:19 | 完整 | 回到中樞後的四種走法 |
+| 28 | 17 | [走勢下跌終結的所有可能](28-走勢下跌終結的所有可能.md) | [YouTube](https://www.youtube.com/watch?v=ZgcU766GbYQ) | 1:02:58 | 00:00–1:02:58 | 完整 | 破低後的力道與反轉型態 |
+| 29 | 18 | [走勢終完美&級別的進階理解](29-走勢終完美與級別的進階理解.md) | [YouTube](https://www.youtube.com/watch?v=OnkNF_dVpQQ) | 1:08:02 | 00:00–1:08:02 | 完整 | 跨週期辨識突破與回踩 |
+| 30 | 19 | [第二類買點的定義](30-第二類買點的定義.md) | [YouTube](https://www.youtube.com/watch?v=xU0jgUyCWz4) | 1:18:55 | 00:00–1:18:55 | 部分 | 二買與小級別一買的關係 |
+| 31 | 20 | [第二類買點實戰&交易系統精進](31-第二類買點實戰與交易系統精進.md) | [YouTube](https://www.youtube.com/watch?v=QpFjslgi_Xw) | 1:08:46 | 00:00–1:08:46 | 完整 | 反彈、回撤與持倉限制 |
+| 32 | 21 | [第三類買點](32-第三類買點.md) | [YouTube](https://www.youtube.com/watch?v=nkSNa4t4CjI) | 1:07:53 | 00:00–1:07:53 | 完整 | 三買回踩與失敗條件 |
 
 ## 補充（不列入 32 堂）
 
-| 堂次 | 課程紀錄 | 連結 | 取得內容 |
-|---|---|---|---|
-| 補充 | [合約網格完整攻略](補充-合約網格.md) | [YouTube](https://www.youtube.com/watch?v=KPLjIQpgvcU) | 看不到 |
+| 序號 | 堂次 | 課程紀錄 | 連結 | 片長 | 播放範圍 | 狀態 | 查核焦點 |
+|---|---|---|---|---|---|---|---|
+| 33 | 補充 | [合約網格完整攻略](補充-合約網格.md) | [YouTube](https://www.youtube.com/watch?v=KPLjIQpgvcU) | 19:17 | 00:00–19:17 | 完整 | 格數、槓桿、出界與總盈虧 |
