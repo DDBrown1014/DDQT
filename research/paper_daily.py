@@ -76,6 +76,17 @@ def fill_index(d, rows, last):
         add.append(dict(date=k, sym='^TWII', open=v, high=v, low=v, close=v, adj=v, volume=0)); c = v
     return pd.concat([d, pd.DataFrame(add)], ignore_index=True) if add else d
 
+def fill_etf(d, rows, last):
+    """0050、00631L 也一樣：只補最後一天，日期要對，而且收盤減漲跌要等於 Yahoo 最後一筆的收盤。除息或分割那天接不起來，就不補"""
+    add = []; q = {r['Code'] + '.TW': r for r in rows}
+    for s in ('0050.TW', '00631L.TW'):
+        t = d[d.sym == s].sort_values('date'); r = q.get(s)
+        if r is None or t.empty or t.date.iloc[-1] >= last or pd.Timestamp(int(r['Date'][:-4]) + 1911, int(r['Date'][-4:-2]), int(r['Date'][-2:])) != last: continue
+        try: o, h, l, c, g = (float(r[k]) for k in ('OpeningPrice', 'HighestPrice', 'LowestPrice', 'ClosingPrice', 'Change'))
+        except ValueError: continue
+        if abs(c - g - float(t.close.iloc[-1])) < .006: add.append(dict(date=last, sym=s, open=o, high=h, low=l, close=c, adj=c, volume=int(r['TradeVolume'])))
+    return pd.concat([d, pd.DataFrame(add)], ignore_index=True) if add else d
+
 def settle(acc, days, dec, feed, cols, bt):
     """逐日記帳。dec[(市場, 日期)] 是當時存的決定；沒有決定的那天只算漲跌，不換股"""
     from ddqt import paper
@@ -115,6 +126,8 @@ def main():
     last, nxt, lim = dict(tw=a[0], us=b[0]), dict(tw=a[1], us=b[1]), min(a[2], b[2]); print('最後收盤', {k: str(v.date()) for k, v in last.items()}, '下一個開盤', {k: str(v.date()) for k, v in nxt.items()})
     u = pd.read_pickle(raw / 'us.pkl')
     if u[u.sym == '^TWII'].date.max() < last['tw']: get('https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK', raw / 'taiex.json'); fill_index(u, json.loads((raw / 'taiex.json').read_text()), last['tw']).to_pickle(raw / 'us.pkl'); print('加權指數用證交所的資料補')
+    u = pd.read_pickle(raw / 'us.pkl'); lag = [s for s in ('0050.TW', '00631L.TW') if u[u.sym == s].date.max() < last['tw']]
+    if lag: get('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL', raw / 'etf.json'); v = fill_etf(u, json.loads((raw / 'etf.json').read_text()), last['tw']); v.to_pickle(raw / 'us.pkl'); print('Yahoo 缺', lag, '，用證交所的資料補了', len(v) - len(u), '檔')
     shutil.rmtree(live, ignore_errors=True); live.mkdir(parents=True); ok = extend(raw, live, last, nxt); print('台股', len(ok['tw']), '檔')
     if ok['台指期'] != last['tw'] or NEED - ok['us'] or len(ok['tw']) < 1500: sys.exit(f"資料還沒到齊：台指期到 {ok['台指期'].date()}，缺 {sorted(NEED - ok['us'])}，台股 {len(ok['tw'])} 檔。什麼都沒寫，晚一點再跑")
     env = os.environ | dict(DDQT_DATA=str(live), DDQT_RES=str(live)); P = [subprocess.Popen([sys.executable, '-W', 'ignore', str(ROOT / 'research' / f'{t}.py')], env=env, stdout=subprocess.DEVNULL) for t in ('t1_tx', 't2_us', 't3_tw', 't5_bili')]

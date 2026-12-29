@@ -44,6 +44,12 @@ class 時間和缺資料(unittest.TestCase):
     def test_加權指數用官方資料補_接不起來就不補(self):
         d = pd.DataFrame(dict(date=pd.to_datetime(['2026-12-24', '2026-12-28']), sym=['^TWII', 'SPY'], close=[38040.02, 700.])); r = [dict(Date='1151228', TAIEX='37870.34', Change='-169.68'), dict(Date='1151224', TAIEX='38040.02', Change='768.89'), dict(Date='1151229', TAIEX='37900', Change='29.66')]
         x = pdl.fill_index(d, r, pd.Timestamp('2026-12-28')); x = x[x.sym == '^TWII']; self.assertEqual((len(x), x.close.iloc[-1]), (2, 37870.34)); self.assertEqual(len(pdl.fill_index(d, r[1:], pd.Timestamp('2026-12-29'))), 2)
+class 補ETF(unittest.TestCase):
+    def test_日期和前一天都對得上才補(self):
+        d = pd.DataFrame(dict(date=pd.to_datetime(['2026-12-28'] * 2), sym=['00631L.TW', '0050.TW'], close=[23.16, 88.85])); t = pd.Timestamp('2026-12-29'); r = lambda c, x, g, day='1151229': dict(Date=day, Code=c, OpeningPrice='23.72', HighestPrice='24.55', LowestPrice='23.55', ClosingPrice=x, Change=g, TradeVolume='100')
+        x = pdl.fill_etf(d, [r('00631L', '24.34', '1.1800'), r('0050', '90.80', '1.9500')], t); self.assertEqual(len(x), 4); self.assertEqual(x[(x.sym == '00631L.TW')].close.iloc[-1], 24.34)
+        for bad in (r('00631L', '24.34', '0.50'), r('00631L', '24.34', '1.1800', '1151228'), r('00631L', '--', '1.1800'), r('2330', '24.34', '1.1800')): self.assertEqual(len(pdl.fill_etf(d, [bad], t)), 2)
+        self.assertEqual(len(pdl.fill_etf(x, [r('00631L', '24.34', '1.1800')], t)), 4)
 class 重複執行(unittest.TestCase):
     def test_做過就跳過_有新的一天就要跑(self):
         import json, tempfile, unittest.mock as um

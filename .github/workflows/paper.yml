@@ -1,6 +1,7 @@
 # 每個交易日早上（台灣時間）跑一次紙上交易，把決定和帳本存回這個專案。只用假的錢記帳，不會下單，沒有任何金鑰，也不使用 AI。
 # 美股收盤後、台股開盤前才有完整資料，所以要在台灣 05:30 到 08:30 之間跑。GitHub 的排程會晚，2026/12/28 三次都晚了 3.5 到 4 小時，
 # 所以從 01:11 起每半小時排一次：太早到的、做過的，程式會自己結束，不下載。
+# 2026/12/30 排了 14 次只跑 1 次，那次又剛好缺一筆資料。所以跑起來之後：03:30 以後到的會等到 05:35；失敗就每 20 分鐘再試，到 08:10 為止。
 name: 紙上交易
 on:
   workflow_dispatch:
@@ -18,7 +19,7 @@ jobs:
   paper:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v5
         with:
@@ -37,7 +38,13 @@ jobs:
           for f in "$RUNNER_TEMP"/out/決定/*.csv; do n=$(basename "$f"); if cmp -s "$f" "紙上交易/決定/$n"; then echo "$n 和存檔的一樣"; else echo "$n 和存檔的不同，或還沒有存檔"; diff "$f" "紙上交易/決定/$n" | head -20 || true; fi; done
           git push --dry-run origin HEAD:main
       - if: github.event_name != 'push'
-        run: python -W ignore research/paper_daily.py "$RUNNER_TEMP/data"
+        run: |
+          now() { TZ=Asia/Taipei date +%H%M; }
+          while [ "$(now)" -ge 0330 ] && [ "$(now)" -lt 0535 ]; do sleep 120; done
+          until python -W ignore research/paper_daily.py "$RUNNER_TEMP/data"; do
+            if [ "$(now)" -lt 0535 ] || [ "$(now)" -ge 0750 ]; then exit 1; fi
+            echo "20 分鐘後再試一次"; sleep 1200
+          done
       - if: github.event_name != 'push'
         run: |
           git config user.name 'github-actions[bot]'
