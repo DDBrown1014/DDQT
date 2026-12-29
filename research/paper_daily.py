@@ -31,6 +31,10 @@ def clock(now, closed, tz, h, m):
     t = now.astimezone(ZoneInfo(tz)); d = pd.Timestamp(t.date()); done = (t.hour, t.minute) >= (h, m); early = (t.hour, t.minute) < (8, 30)
     s = sessions(closed, d - pd.Timedelta(days=20), d + pd.Timedelta(days=20)); return max(x for x in s if x < d or (x == d and done)), min(x for x in s if x > d or (x == d and early)), d if done else d - pd.Timedelta(days=1), d in s and not early and not done
 
+def ready(a, b, closed_us):
+    """現在可以決定哪個市場（台灣、美國）。台股要等前一晚的美股收盤，太早跑會用到不完整的資料；盤中都不行"""
+    before = [d for d in sessions(closed_us, a[1] - pd.Timedelta(days=10), a[1]) if d < a[1]]; return not a[3] and max(before) == b[0], not b[3]
+
 def extend(raw, live, last, nxt):
     """把還沒收盤的那一列拿掉，再補上「下一個開盤日」的假列（價格＝最後收盤）。策略程式不用改，就會算出下一個開盤要的部位"""
     j = json.loads((raw / 'TX.json').read_text()); r = pd.DataFrame(j['data']); r = r[r.date <= str(last['tw'].date())]; z = r[(r.date == r.date.max()) & (r.trading_session == 'position') & r.contract_date.str.fullmatch(r'\d{6}') & (r.close > 0)].copy()
@@ -62,6 +66,16 @@ def download(raw):
     since = str((pd.Timestamp.today() - pd.Timedelta(days=1280)).date()); P = [subprocess.Popen([sys.executable, str(ROOT / 'research' / 'dl_yahoo.py'), str(raw / f'{n}.pkl'), str(raw / f'{n}.txt')] + a) for n, a in (('us', []), ('tw', [since]))]
     if any(p.wait() for p in P): sys.exit('Yahoo 下載失敗，什麼都沒寫')
 
+def fill_index(d, rows, last):
+    """Yahoo 的加權指數有時候隔天早上還沒有收盤價，用證交所開放資料補。收盤減漲跌要等於前一天的收盤，接不起來就不補"""
+    t = d[d.sym == '^TWII'].sort_values('date'); day, c = t.date.iloc[-1], float(t.close.iloc[-1]); add = []
+    for r in sorted(rows, key=lambda r: r['Date']):
+        k = pd.Timestamp(int(r['Date'][:-4]) + 1911, int(r['Date'][-4:-2]), int(r['Date'][-2:])); v = float(r['TAIEX'])
+        if k <= day or k > last: continue
+        if abs(v - float(r['Change']) - c) > .1: break
+        add.append(dict(date=k, sym='^TWII', open=v, high=v, low=v, close=v, adj=v, volume=0)); c = v
+    return pd.concat([d, pd.DataFrame(add)], ignore_index=True) if add else d
+
 def settle(acc, days, dec, feed, cols, bt):
     """逐日記帳。dec[(市場, 日期)] 是當時存的決定；沒有決定的那天只算漲跌，不換股"""
     from ddqt import paper
@@ -91,10 +105,16 @@ def done(now):
 def main():
     D = pathlib.Path(sys.argv[1]).resolve(); raw, live = D / 'raw', pathlib.Path(arg('--輸出', D)) / 'live'; now = dt.datetime.fromisoformat(arg('--現在', dt.datetime.now(dt.timezone.utc).isoformat()))
     if done(now): print('今天已經做過了，不用再跑'); return
+    h = OUT / '休市日.json'; cu = set(NYSE().holidays('2026-01-01', '2030-12-31'))
+    if h.exists():
+        a, b = clock(now, {pd.Timestamp(x) for x in json.loads(h.read_text())}, 'Asia/Taipei', 14, 30), clock(now, cu, 'America/New_York', 16, 30)
+        if not any(ok and not (OUT / '決定' / f'{m}-{x[1].date()}.csv').exists() for ok, m, x in zip(ready(a, b, cu), ('台灣', '美國'), (a, b))): print('現在沒有可以做的決定，先不下載。下一個開盤：台灣', a[1].date(), '美國', b[1].date()); return
     if '--不下載' not in sys.argv: download(raw)
-    h = OUT / '休市日.json'; ch = tw_closed(json.loads((raw / 'holiday.json').read_text())) | {pd.Timestamp(x) for x in (json.loads(h.read_text()) if h.exists() else [])}; h.write_text(json.dumps(sorted(str(x.date()) for x in ch)))   # 證交所只給一年份，舊的要自己留著
-    cu = set(NYSE().holidays('2026-01-01', '2030-12-31')); a, b = clock(now, ch, 'Asia/Taipei', 14, 30), clock(now, cu, 'America/New_York', 16, 30)
+    ch = tw_closed(json.loads((raw / 'holiday.json').read_text())) | {pd.Timestamp(x) for x in (json.loads(h.read_text()) if h.exists() else [])}; h.write_text(json.dumps(sorted(str(x.date()) for x in ch)))   # 證交所只給一年份，舊的要自己留著
+    a, b = clock(now, ch, 'Asia/Taipei', 14, 30), clock(now, cu, 'America/New_York', 16, 30)
     last, nxt, lim = dict(tw=a[0], us=b[0]), dict(tw=a[1], us=b[1]), min(a[2], b[2]); print('最後收盤', {k: str(v.date()) for k, v in last.items()}, '下一個開盤', {k: str(v.date()) for k, v in nxt.items()})
+    u = pd.read_pickle(raw / 'us.pkl')
+    if u[u.sym == '^TWII'].date.max() < last['tw']: get('https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK', raw / 'taiex.json'); fill_index(u, json.loads((raw / 'taiex.json').read_text()), last['tw']).to_pickle(raw / 'us.pkl'); print('加權指數用證交所的資料補')
     shutil.rmtree(live, ignore_errors=True); live.mkdir(parents=True); ok = extend(raw, live, last, nxt); print('台股', len(ok['tw']), '檔')
     if ok['台指期'] != last['tw'] or NEED - ok['us'] or len(ok['tw']) < 1500: sys.exit(f"資料還沒到齊：台指期到 {ok['台指期'].date()}，缺 {sorted(NEED - ok['us'])}，台股 {len(ok['tw'])} 檔。什麼都沒寫，晚一點再跑")
     env = os.environ | dict(DDQT_DATA=str(live), DDQT_RES=str(live)); P = [subprocess.Popen([sys.executable, '-W', 'ignore', str(ROOT / 'research' / f'{t}.py')], env=env, stdout=subprocess.DEVNULL) for t in ('t1_tx', 't2_us', 't3_tw', 't5_bili')]
@@ -108,9 +128,9 @@ def main():
     led = settle(acc, [(i, d) for i, d in enumerate(full.index) if pd.Timestamp(START) <= d <= lim], dec, feed, cols, bt); L = OUT / '帳本.csv'
     if led: pd.DataFrame(led).to_csv(L, mode='a', header=not L.exists(), index=False)
     S.write_text(json.dumps(acc, ensure_ascii=False, indent=1)); us = np.isin(cols, paper.US)
-    for m, k, d, busy in (('台灣', ~us, nxt['tw'], a[3]), ('美國', us, nxt['us'], b[3])):
+    for m, k, d, ok in zip(('台灣', '美國'), (~us, us), (nxt['tw'], nxt['us']), ready(a, b, cu)):
         f = OUT / '決定' / f'{m}-{d.date()}.csv'; x = full.loc[d][k]; x = x[x > 0].round(6).sort_values(ascending=False)
-        if busy: print(m, '盤中，不做決定'); continue
+        if not ok: print(m, '盤中，或前一晚的美股還沒收盤，不做決定'); continue
         if d < pd.Timestamp(START): continue
         if f.exists(): print(m, d.date(), '已經決定過，不改'); continue
         x.rename('目標比重').rename_axis('標的').to_csv(f); print(m, d.date(), '決定', len(x), '檔，合計', round(x.sum(), 3))

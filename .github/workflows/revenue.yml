@@ -1,0 +1,57 @@
+# 月營收的紙上交易，每月換股一次（規則：docs/01 第 12 條）。只用假的錢記帳，不會下單，也不使用 AI。
+# 每月 11 到 20 日收盤後檢查要不要換股，換股那次要抓約 1,100 檔營收，2 到 4 小時。每週六記帳。做過的會自動跳過。
+# FINMIND_TOKEN 可以不設：有設就用自己帳號的次數（每小時 560 次），沒設就用免費次數（每小時 280 次），都不超過官方上限。
+name: 紙上交易（月營收）
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/revenue.yml', 'research/paper_revenue.py', 'research/t8_revenue.py', 'research/dl_finmind.py']   # 改到程式時用 30 檔試跑，不記帳
+  schedule:
+    - cron: '17 7 11-20 * *'    # 台灣 15:17
+    - cron: '43 11 11-20 * *'   # 台灣 19:43
+    - cron: '37 2 * * 6'        # 台灣週六 10:37
+permissions:
+  contents: write
+concurrency:
+  group: paper-revenue
+  cancel-in-progress: false
+jobs:
+  revenue:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main   # 排隊等到的那次要看到最新的紀錄，才不會重做
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - run: python -W ignore -m unittest discover tests
+      - if: github.event_name == 'push'
+        run: |
+          python -W ignore research/paper_revenue.py "$RUNNER_TEMP/data" --試跑 30 --輸出 "$RUNNER_TEMP/out"
+          head -5 "$RUNNER_TEMP"/out/決定/*.csv
+          git push --dry-run origin HEAD:main
+      - if: github.event_name != 'push'
+        run: |
+          if [ -n "$FINMIND_TOKEN" ]; then export FINMIND_LIMIT=560; fi
+          python -W ignore research/paper_revenue.py "$RUNNER_TEMP/data"
+      # 營收沒抓齊的時候，帳還是要存
+      - if: always() && github.event_name != 'push'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -d 紙上交易/月營收 ]; then git add 紙上交易/月營收; fi
+          if git diff --cached --quiet; then echo '沒有新的紀錄'; exit 0; fi
+          git commit -qm "紙上交易（月營收）：$(TZ=Asia/Taipei date +%Y/%m/%d) 自動記帳"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          exit 1
+      - if: always() && github.event_name != 'push'
+        run: '[ -f 紙上交易/月營收/帳本.csv ] && { head -1 紙上交易/月營收/帳本.csv; tail -4 紙上交易/月營收/帳本.csv; } | sed "s/,/ | /g" >> "$GITHUB_STEP_SUMMARY" || true'

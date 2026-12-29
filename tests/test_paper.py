@@ -35,6 +35,15 @@ class 日曆(unittest.TestCase):
         d = {str(x.date()) for x in pdl.NYSE().holidays('2026-01-01', '2027-12-31')}
         self.assertEqual(d, {'2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-11-26', '2026-12-25', '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24'})
     def test_台股休市日_不把開始交易日當休市(self): self.assertEqual({str(x.date()) for x in pdl.tw_closed([dict(Date='1160101', Name='開國紀念日'), dict(Date='1160104', Name='國曆新年開始交易日'), dict(Date='1160202', Name='市場無交易，僅辦理結算交割作業。')])}, {'2027-01-01', '2027-02-02'})
+class 時間和缺資料(unittest.TestCase):
+    def go(self, s):
+        n = dt.datetime.fromisoformat(s); u = set(pdl.NYSE().holidays('2026-01-01', '2027-12-31')); return pdl.ready(pdl.clock(n, 日曆.closed, 'Asia/Taipei', 14, 30), pdl.clock(n, u, 'America/New_York', 16, 30), u)
+    def test_美股收盤後才能決定台股(self):
+        self.assertEqual(self.go('2026-12-29T01:11+08:00'), (False, False)); self.assertEqual(self.go('2026-12-29T05:41+08:00'), (True, True)); self.assertEqual(self.go('2026-12-29T08:20+08:00'), (True, True))
+        self.assertEqual(self.go('2026-12-29T09:42+08:00'), (False, True)); self.assertEqual(self.go('2026-12-29T15:00+08:00'), (False, True)); self.assertEqual(self.go('2026-12-26T06:00+08:00'), (True, True)); self.assertEqual(self.go('2027-07-06T04:45+08:00')[0], True)
+    def test_加權指數用官方資料補_接不起來就不補(self):
+        d = pd.DataFrame(dict(date=pd.to_datetime(['2026-12-24', '2026-12-28']), sym=['^TWII', 'SPY'], close=[38040.02, 700.])); r = [dict(Date='1151228', TAIEX='37870.34', Change='-169.68'), dict(Date='1151224', TAIEX='38040.02', Change='768.89'), dict(Date='1151229', TAIEX='37900', Change='29.66')]
+        x = pdl.fill_index(d, r, pd.Timestamp('2026-12-28')); x = x[x.sym == '^TWII']; self.assertEqual((len(x), x.close.iloc[-1]), (2, 37870.34)); self.assertEqual(len(pdl.fill_index(d, r[1:], pd.Timestamp('2026-12-29'))), 2)
 class 重複執行(unittest.TestCase):
     def test_做過就跳過_有新的一天就要跑(self):
         import json, tempfile, unittest.mock as um
