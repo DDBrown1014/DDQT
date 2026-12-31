@@ -62,6 +62,12 @@ class 五市場(unittest.TestCase):
     def test_清單存了就不改_做過的日子不再做(s):
         with tempfile.TemporaryDirectory() as t:
             b = s.one(t); a = b.prepare('2026-01-01', '美國', {'SPY': .3}, s.F(1000.)); s.assertEqual(b.prepare('2026-01-01', '美國', {'SPY': .1}, s.F(500.)), a); b.execute('2026-01-01', s.F(1010.)); s.assertIsNone(b.execute('2026-01-01', s.F(900.))); x = b.b.x['orders']['2026-01-01-SPY']; s.assertEqual((x['filled'], x['price']), (210., 1010.))   # 股數用前一天價格算，成交用開盤價
+    def test_減半時兩個市場都要減_金額再小也一樣(s):
+        f = lambda r: {'00631L.TW': dict(px=25. * (1 + r), r=r, op=True, lim=False, roll=0.), 'TLT': dict(px=2600., r=0., op=True, lim=False, roll=0.)}
+        with tempfile.TemporaryDirectory() as t:
+            b = s.one(t, scale=1.); b.prepare('2026-01-01', '台灣', {'00631L.TW': .4}, f(0.)); b.prepare('2026-01-01', '美國', {'TLT': .03}, f(0.)); b.execute('2026-01-01', f(0.)); s.assertEqual(b.b.positions()['TLT'], 11.)
+            x = f(-.4); s.assertEqual(b.prepare('2026-01-02', '台灣', {'00631L.TW': .4}, x)[0]['side'], '賣'); w = b.prepare('2026-01-02', '美國', {'TLT': .03}, x); s.assertEqual((b.x['level'], w[0]['side'], w[0]['qty']), (.5, '賣', 7.))   # 這筆不到 2 萬元，平常不會動，減半時一定要減
+            b.execute('2026-01-02', x); x = f(0.); x['00631L.TW']['px'] = 15.; s.assertEqual(b.prepare('2026-01-05', '美國', {'TLT': .03}, x), [])   # 只強制一次
     def test_連續五天沒開盤會發警報_只發一次(s):
         with tempfile.TemporaryDirectory() as t:
             w = []; b = s.one(t, log=lambda m, l='', **k: w.append(m) if l == '警報' else None); b.prepare('2026-01-01', '美國', {'SPY': .3}, s.F(1000.)); b.execute('2026-01-01', s.F(1000.)); q = {'TLT': dict(px=50., r=0., op=True, lim=False, roll=0.)}
