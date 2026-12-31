@@ -35,4 +35,5 @@ class Cost:                  # 單邊成本，占成交金額。【人工確認�
     tw_buy: float = .001855  # 手續費 0.1425% 打 6 折 ＋ 滑價 0.1%
     tw_sell: float = .002855 # 再加 ETF 證交稅 0.1%
     min_fee: dict = field(default_factory=lambda: {'US': 0., 'TW': 20.})   # 【人工確認】每筆最低手續費；很多複委託有低消
+    def fee(s, sym, side, v): return max(v * s.rate(sym, side), s.min_fee['TW' if '.TW' in sym else 'US'])
     def rate(s, sym, side): return getattr(s, ('tw_' if sym.endswith(('.TW', '.TWO')) else 'us_') + side)

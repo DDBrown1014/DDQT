@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/paper.yml', 'research/paper_daily.py', 'ddqt/paper.py', 'requirements.txt']   # 改到程式時試跑一次，只檢查不記帳
+    paths: ['.github/workflows/paper.yml', 'research/paper_daily.py', 'research/paper_auto.py', 'auto/**', 'ddqt/paper.py', 'requirements.txt']   # 改到程式時試跑一次，只檢查不記帳
   schedule:
     - cron: '11,41 17-23 * * 0-5'   # 台灣隔天 01:11 到 07:41
 permissions:
@@ -36,6 +36,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out" && cp 紙上交易/名單.json 紙上交易/休市日.json "$RUNNER_TEMP/out/"
           python -W ignore research/paper_daily.py "$RUNNER_TEMP/data" --輸出 "$RUNNER_TEMP/out"
           for f in "$RUNNER_TEMP"/out/決定/*.csv; do n=$(basename "$f"); if cmp -s "$f" "紙上交易/決定/$n"; then echo "$n 和存檔的一樣"; else echo "$n 和存檔的不同，或還沒有存檔"; diff "$f" "紙上交易/決定/$n" | head -20 || true; fi; done
+          python -W ignore research/paper_auto.py "$RUNNER_TEMP/out" --帳 "$RUNNER_TEMP/auto"   # 自動化帳戶從空的開始走一遍，不存檔
           git push --dry-run origin HEAD:main
       - if: github.event_name != 'push'
         run: |
@@ -54,5 +55,19 @@ jobs:
           git commit -qm "紙上交易：$(TZ=Asia/Taipei date +%Y/%m/%d) 自動記帳"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
           exit 1
+      # 自動化帳戶（docs/01 第 20 條）。原本的帳存好以後才跑，這裡失敗也不會影響原本的帳。只有假的錢，不會送單到券商
+      - if: github.event_name != 'push'
+        id: auto
+        continue-on-error: true
+        run: python -W ignore research/paper_auto.py "$RUNNER_TEMP/data"
+      - if: github.event_name != 'push'
+        run: |
+          git add 紙上交易/自動
+          if git diff --cached --quiet; then echo '沒有新的紀錄'; exit 0; fi
+          git commit -qm "自動化帳戶：$(TZ=Asia/Taipei date +%Y/%m/%d) 對帳和委託清單"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          exit 1
+      - if: steps.auto.outcome == 'failure'
+        run: echo '自動化帳戶沒有做完，看上面的紀錄' && exit 1   # 讓 GitHub 寄失敗通知
       - if: always() && github.event_name != 'push'
         run: '[ -f 紙上交易/帳本.csv ] && { head -1 紙上交易/帳本.csv; tail -4 紙上交易/帳本.csv; } | sed "s/,/ | /g" >> "$GITHUB_STEP_SUMMARY" || true'

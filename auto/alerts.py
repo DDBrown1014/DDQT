@@ -3,7 +3,7 @@ import json, os, pathlib, time, urllib.request
 class Log:
     def __init__(s, folder, notify=None): s.f = pathlib.Path(folder) / 'log.jsonl'; s.f.parent.mkdir(parents=True, exist_ok=True); s.notify = notify or webhook
     def __call__(s, what, level='紀錄', **k):
-        with s.f.open('a') as f: f.write(json.dumps(dict(t=time.strftime('%F %T'), level=level, what=what) | k, ensure_ascii=False, default=str) + '\n')
+        with s.f.open('a') as f: f.write(json.dumps(dict(t=time.strftime('%FT%TZ', time.gmtime()), level=level, what=what) | k, ensure_ascii=False, default=str) + '\n')
         if level == '警報':
             try: s.notify(f'{what} {k}')
             except Exception as e: print('警報送不出去', type(e).__name__)   # 通知壞掉不可以讓下單程式跟著停在一半

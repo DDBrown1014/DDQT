@@ -18,9 +18,14 @@ class Paper:
     def submit(s, o):
         s.fault('送出前', o)
         if o.id not in s.x['orders']:
-            px = s.price[o.sym]; v = o.qty * px; fee = max(v * s.cost.rate(o.sym, 'buy' if o.side == '買' else 'sell'), s.cost.min_fee['TW' if '.TW' in o.sym else 'US']); g = 1 if o.side == '買' else -1
+            px = s.price[o.sym]; v = o.qty * px; fee = s.cost.fee(o.sym, 'buy' if o.side == '買' else 'sell', v); g = 1 if o.side == '買' else -1
             s.x['cash'] -= g * v + fee; s.x['hold'][o.sym] = s.x['hold'].get(o.sym, 0.) + g * o.qty; s.x['orders'][o.id] = asdict(o) | dict(filled=o.qty, price=px, fee=fee); save(s.p, s.x)
         s.fault('送出後', o); return s.x['orders'][o.id]
+    def event(s, i, cash=0., units=None):   # 除息、換月、分割。同一個 id 只會記一次
+        if i in s.x.setdefault('events', {}): return
+        s.x['cash'] += cash; s.x['events'][i] = dict(cash=cash, units=units or {})
+        for k, q in (units or {}).items(): s.x['hold'][k] = s.x['hold'].get(k, 0.) + q
+        save(s.p, s.x)
 class Live:
     """真的券商。故意不寫，要本人完成下面每一項才接：
     【人工確認】1. 券商 API 的文件、簽署、模擬環境測試都完成，金鑰只放自己的電腦，權限只開下單、不開出金
